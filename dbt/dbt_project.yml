@@ -1,0 +1,29 @@
+name : akl
+version: "0.1.0"
+config-version : 2
+profile : akl
+
+model-paths : ["models"]
+snapshot-paths : ["snapshots"]  
+test-paths : ["tests"]
+macro-paths : ["macros"]
+target-path : target
+clean-targets : ["target", "dbt_packages"]
+
+vars:
+  lookback_days : 30 
+
+models:
+  akl:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema : intermediate
+      +materialized : view
+    marts:
+      +schema : marts
+      +materialized : table
+
+flags :
+  send_anonymous_usage_stats : false

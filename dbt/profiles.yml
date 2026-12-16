@@ -1,0 +1,11 @@
+akl:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('AKL_DB_PATH', '../data/akl.duckdb') }}"
+      threads: 4
+    ci:
+      type: duckdb
+      path: "{{ env_var('AKL_DB_PATH', '../data/ci.duckdb') }}"
+      threads: 2
