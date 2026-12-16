@@ -38,3 +38,16 @@ def test_unexpected_format_fails_explicitly(tmp_path):
     bad.write_text("a\tb\tc\n", encoding="utf-8")
     with pytest.raises(ValueError, match="colonnes"):
         list(read_rows(bad))
+
+def test_failed_load_keeps_previous_table(tmp_path):
+    # Un fichier invalide ne doit pas détruire les données déjà chargées.
+    db = tmp_path / "test.duckdb"
+    load(FIXTURE, db_path=db)
+    bad = tmp_path / "bad.txt"
+    bad.write_text("a\tb\tc\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        load(bad, db_path=db)
+    con = duckdb.connect(str(db))
+    count = con.execute("SELECT count(*) FROM raw.recalls").fetchone()[0]
+    con.close()
+    assert count == len(list(read_rows(FIXTURE)))

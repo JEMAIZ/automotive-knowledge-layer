@@ -42,23 +42,34 @@ def read_rows(path: Path):
 
 
 def load(path: Path, db_path: Path = DB_PATH) -> int:
-    """Charge le fichier dans raw.recalls. Toutes les colonnes sont en VARCHAR : aucun typage ici."""
+    """Charge le fichier dans raw.recalls. Toutes les colonnes sont en VARCHAR : aucun typage ici.
+
+    Le chargement est transactionnel : si le fichier est invalide, l'ancienne
+    table est conservée intacte au lieu d'être vidée.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path))
-    con.execute("CREATE SCHEMA IF NOT EXISTS raw")
     cols_sql = ", ".join(f'"{c}" VARCHAR' for c in COLUMNS)
-    con.execute(f"CREATE OR REPLACE TABLE raw.recalls ({cols_sql})")
     placeholders = ",".join("?" * len(COLUMNS))
     insert = f"INSERT INTO raw.recalls VALUES ({placeholders})"
 
-    n, batch = 0, []
-    for row in read_rows(path):
-        batch.append(row)
-        n += 1
-        if len(batch) >= BATCH_SIZE:
+    con.begin()
+    try:
+        con.execute("CREATE SCHEMA IF NOT EXISTS raw")
+        con.execute(f"CREATE OR REPLACE TABLE raw.recalls ({cols_sql})")
+        n, batch = 0, []
+        for row in read_rows(path):
+            batch.append(row)
+            n += 1
+            if len(batch) >= BATCH_SIZE:
+                con.executemany(insert, batch)
+                batch.clear()
+        if batch:
             con.executemany(insert, batch)
-            batch.clear()
-    if batch:
-        con.executemany(insert, batch)
-    con.close()
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
     return n
