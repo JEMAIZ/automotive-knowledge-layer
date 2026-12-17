@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: dim_manufacturer
+    description: Une ligne par constructeur.
+    columns:
+      - name: manufacturer_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: bridge_campaign_vehicle
+    description: Relation N-N campagne x véhicule.
+    columns:
+      - name: campaign_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_campaign_state')
+                field: campaign_id
+
+  - name: bridge_campaign_component
+    description: Relation N-N campagne x composant.
+    columns:
+      - name: campaign_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_campaign_state')
+                field: campaign_id
