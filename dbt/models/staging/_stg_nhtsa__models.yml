@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: stg_nhtsa__recalls
+    description: Rappels NHTSA typés et nettoyés, au grain de la ligne source.
+    columns:
+      - name: record_id
+        data_tests:
+          - unique
+          - not_null
+      - name: campaign_id
+        data_tests:
+          - not_null
+      - name: recall_type
+        description: V véhicule, E équipement, T pneus, C siège enfant.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["V", "E", "T", "C"]
+              config:
+                severity: warn
+      - name: potentially_affected
+        data_tests:
+          - non_negative
+      - name: report_received_date
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
