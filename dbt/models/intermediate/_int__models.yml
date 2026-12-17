@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: int_campaign_state
+    description: >
+      État courant de chaque campagne (une ligne par campagne). Sert de base au fait
+      fct_campaign et au snapshot SCD2 snap_campaign.
+    columns:
+      - name: campaign_id
+        data_tests:
+          - unique
+          - not_null
