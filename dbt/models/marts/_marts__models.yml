@@ -1,6 +1,54 @@
 version: 2
 
 models:
+  - name: fct_campaign
+    description: >
+      Une ligne par campagne de rappel. potentially_affected est au niveau campagne :
+      on peut le sommer ici sans double comptage, jamais sur les tables bridge.
+    access: public
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: campaign_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+          - not_null
+      - name: manufacturer_key
+        data_type: varchar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_manufacturer')
+                field: manufacturer_key
+      - name: manufacturer
+        data_type: varchar
+      - name: recall_type
+        data_type: varchar
+      - name: report_received_date
+        data_type: date
+      - name: potentially_affected
+        data_type: bigint
+        data_tests:
+          - non_negative
+      - name: do_not_drive
+        data_type: boolean
+      - name: park_outside
+        data_type: boolean
+      - name: defect_text
+        data_type: varchar
+      - name: consequence_text
+        data_type: varchar
+      - name: remedy_text
+        data_type: varchar
+      - name: notes_text
+        data_type: varchar
+      - name: loaded_at
+        data_type: timestamp
+
   - name: dim_manufacturer
     description: Une ligne par constructeur.
     columns:
@@ -17,7 +65,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('int_campaign_state')
+                to: ref('fct_campaign')
                 field: campaign_id
 
   - name: bridge_campaign_component
@@ -28,5 +76,5 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('int_campaign_state')
+                to: ref('fct_campaign')
                 field: campaign_id
