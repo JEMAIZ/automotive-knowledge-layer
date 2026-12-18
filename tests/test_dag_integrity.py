@@ -23,7 +23,7 @@ def test_no_import_errors(dagbag):
 
 
 def test_pipeline_order(dagbag):
-    dag = dagbag.get_dag("akl_nhtsa_recalls")
+    dag = dagbag.dags["akl_nhtsa_recalls"]
     assert dag is not None
     assert dag.max_active_runs == 1  # DuckDB : un seul écrivain
     order = ["ingest_raw_recalls", "dbt_build_staging",
@@ -34,5 +34,5 @@ def test_pipeline_order(dagbag):
 
 def test_downstream_selects_instead_of_excluding(dagbag):
     """Situation 11 : --exclude du staging faisait tomber le test singulier."""
-    cmd = dagbag.get_dag("akl_nhtsa_recalls").get_task("dbt_build_marts_and_snapshots").bash_command
+    cmd = dagbag.dags["akl_nhtsa_recalls"].get_task("dbt_build_marts_and_snapshots").bash_command
     assert "--exclude" not in cmd
