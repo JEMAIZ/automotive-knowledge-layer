@@ -42,23 +42,39 @@ def read_rows(path: Path):
 
 
 def load(path: Path, db_path: Path = DB_PATH) -> int:
-    """Charge le fichier dans raw.recalls. Toutes les colonnes sont en VARCHAR : aucun typage ici."""
+    """Charge le fichier dans raw.recalls. Toutes les colonnes sont en VARCHAR : aucun typage ici.
+
+    Le chargement est transactionnel : si le fichier est invalide, l'ancienne
+    table est conservée intacte au lieu d'être vidée.
+    Deux colonnes techniques tracent chaque ligne : _loaded_at (quand) et _source_file (d'où).
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path))
-    con.execute("CREATE SCHEMA IF NOT EXISTS raw")
     cols_sql = ", ".join(f'"{c}" VARCHAR' for c in COLUMNS)
-    con.execute(f"CREATE OR REPLACE TABLE raw.recalls ({cols_sql})")
-    placeholders = ",".join("?" * len(COLUMNS))
-    insert = f"INSERT INTO raw.recalls VALUES ({placeholders})"
+    col_list = ", ".join(f'"{c}"' for c in COLUMNS)
+    placeholders = ",".join("?" * (len(COLUMNS) + 1))
+    insert = f'INSERT INTO raw.recalls ({col_list}, "_source_file") VALUES ({placeholders})'
 
-    n, batch = 0, []
-    for row in read_rows(path):
-        batch.append(row)
-        n += 1
-        if len(batch) >= BATCH_SIZE:
+    con.begin()
+    try:
+        con.execute("CREATE SCHEMA IF NOT EXISTS raw")
+        con.execute(
+            f"CREATE OR REPLACE TABLE raw.recalls ({cols_sql}, "
+            '"_loaded_at" TIMESTAMP DEFAULT current_timestamp, "_source_file" VARCHAR)'
+        )
+        n, batch = 0, []
+        for row in read_rows(path):
+            batch.append(row + [path.name])
+            n += 1
+            if len(batch) >= BATCH_SIZE:
+                con.executemany(insert, batch)
+                batch.clear()
+        if batch:
             con.executemany(insert, batch)
-            batch.clear()
-    if batch:
-        con.executemany(insert, batch)
-    con.close()
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        con.close()
     return n

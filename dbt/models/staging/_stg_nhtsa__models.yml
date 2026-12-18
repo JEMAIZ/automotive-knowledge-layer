@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: stg_nhtsa__recalls
+    description: Rappels NHTSA typés et nettoyés, au grain de la ligne source.
+    data_tests:
+      - row_count_at_least:
+          arguments:
+            min_rows: "{{ var('min_source_rows', 10) }}"
+    columns:
+      - name: record_id
+        data_tests:
+          - unique
+          - not_null
+      - name: campaign_id
+        data_tests:
+          - not_null
+      - name: recall_type
+        description: V véhicule, E équipement, T pneus, C siège enfant.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["V", "E", "T", "C"]
+              config:
+                severity: warn
+      - name: potentially_affected
+        data_tests:
+          - non_negative
+      - name: report_received_date
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+
+unit_tests:
+  - name: test_stg_recalls_parsing
+    description: >
+      Vérifie le parsing sans base réelle : racine du composant, année invalide
+      mise à NULL, drapeau do_not_drive, et exclusion des lignes sans campagne.
+    model: stg_nhtsa__recalls
+    given:
+      - input: source('nhtsa', 'recalls')
+        rows:
+          - {record_id: "1", campno: "24V001", maketxt: " acme ", yeartxt: "2021", compname: "AIR BAGS:FRONTAL:DRIVER SIDE", potaff: "100", rcdate: "20240115", do_not_drive: "Yes"}
+          - {record_id: "2", campno: "24V002", maketxt: "NOVA", yeartxt: "9999X", compname: "ENGINE", potaff: "5", rcdate: "20240201", do_not_drive: null}
+          - {record_id: "3", campno: null, maketxt: "NOVA", yeartxt: "2020", compname: "ENGINE", potaff: "5", rcdate: "20240201", do_not_drive: "No"}
+    expect:
+      rows:
+        - {record_id: "1", campaign_id: "24V001", make: "ACME", model_year: 2021, component_root: "AIR BAGS", potentially_affected: 100, do_not_drive: true}
+        - {record_id: "2", campaign_id: "24V002", make: "NOVA", model_year: null, component_root: "ENGINE", potentially_affected: 5, do_not_drive: false}

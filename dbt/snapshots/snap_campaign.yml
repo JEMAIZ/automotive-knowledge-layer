@@ -1,0 +1,13 @@
+snapshots:
+  - name: snap_campaign
+    description: >
+      Historique SCD2 de l'état des campagnes. Une nouvelle version est créée
+      dès qu'un des champs suivis change (ex. NHTSA révise potaff ou le remède).
+    relation: ref('int_campaign_state')
+    config:
+      schema: snapshots
+      unique_key: campaign_id
+      strategy: check
+      check_cols: [potentially_affected, remedy_text, do_not_drive, park_outside]
+      hard_deletes: invalidate
+      dbt_valid_to_current: "'9999-12-31'::timestamp"

@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dbt:
+    runs-on: ubuntu-latest
+    env:
+      AKL_DB_PATH: ${{ github.workspace }}/data/ci.duckdb
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dbt.txt
+
+      - name: Python tests (ingestion)
+        run: python -m pytest -q tests
+
+      - name: Load fixture into raw.recalls
+        run: python scripts/run_ingest.py tests/fixtures/FLAT_RCL_sample.txt --db "$AKL_DB_PATH"
+
+      - name: Lint SQL (sqlfluff, dbt templater)
+        working-directory: dbt
+        run: sqlfluff lint models tests --format github-annotation-native
+
+      - name: dbt build (models, snapshots, data tests, unit tests)
+        working-directory: dbt
+        run: dbt build --target ci
+
+      - name: Upload dbt artifacts
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: dbt-artifacts
+          path: |
+            dbt/target/manifest.json
+            dbt/target/run_results.json
+
+  dag-integrity:
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Airflow with official constraints
+        run: |
+          pip install "apache-airflow==3.4.1" \
+            -c https://raw.githubusercontent.com/apache/airflow/constraints-3.4.1/constraints-3.12.txt
+          pip install pytest
+      - name: DAG import and structure test
+        run: python -m pytest -q tests/test_dag_integrity.py
