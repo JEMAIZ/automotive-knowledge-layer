@@ -3,6 +3,10 @@ version: 2
 models:
   - name: stg_nhtsa__recalls
     description: Rappels NHTSA typés et nettoyés, au grain de la ligne source.
+    data_tests:
+      - row_count_at_least:
+          arguments:
+            min_rows: "{{ var('min_source_rows', 10) }}"
     columns:
       - name: record_id
         data_tests:
