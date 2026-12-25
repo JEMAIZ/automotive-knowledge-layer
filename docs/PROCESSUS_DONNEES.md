@@ -176,7 +176,7 @@ python -c "import duckdb; con=duckdb.connect('data/akl.duckdb'); print(con.execu
 | Élément | Valeur | Statut |
 |---|---|---|
 | Système | Windows (PowerShell) | Vérifié |
-| Python | Version non relevée (à compléter avec `python --version`) | À confirmer |
+| Python | 3.12.10 depuis le 25/12/2026 (environnement recréé avec `py -3.12`) ; version de novembre non relevée | Vérifié |
 | Environnement | `.venv` dans le dossier du dépôt | Vérifié |
 | duckdb | 2.0.1 | Vérifié (sortie `pip install`) |
 | pytest | 9.2.0 | Vérifié (sortie `pip install`) |
@@ -236,7 +236,7 @@ python -c "import duckdb; con=duckdb.connect('data/akl.duckdb'); print(con.execu
 
 ## 11. Itérations de décembre : traçabilité, dbt, Airflow, CI
 
-Source : historique git du dépôt (commits du 15 au 18/12/2026, fusionnés par la pull request #1, `cba12b1`). Les résultats sur l'échantillon synthétique ont été relevés le 25/12/2026. Aucun résultat sur le fichier réel n'a encore été consigné pour cette chaîne.
+Source : historique git du dépôt (commits du 15 au 18/12/2026, fusionnés par la pull request #1, `cba12b1`). Les résultats sur l'échantillon synthétique ont été relevés le 25/12/2026. Les résultats sur le fichier réel sont en 11.10.
 
 | Itération | Commits | Contenu |
 |---|---|---|
@@ -275,7 +275,56 @@ dbt build --target ci --full-refresh  → PASS=31
 
 **Test de volume avec un seuil réaliste** : `dbt test --select stg_nhtsa__recalls --vars "{min_source_rows: 240000}"` échoue sur l'échantillon de 12 lignes, comme attendu : la variable est bien prise en compte.
 
-**Statut** : Vérifié sur l'échantillon. Non vérifié sur le fichier réel. L'état de la CI sur GitHub n'a pas été consulté.
+**Statut** : Vérifié sur l'échantillon et sur le fichier réel (voir 11.10). CI GitHub Actions réussie sur `331e7a4` (run 51779992834, 1 min 13 s).
+
+### 11.10 dbt sur le fichier réel (25/12/2026)
+
+Environnement : Windows, PowerShell, Python 3.12.10 (`py -3.12 -m venv .venv`), dbt 1.12.8, adaptateur duckdb 1.12.0, cible `dev`, base `data/akl.duckdb`. Une première tentative sous Python 3.15 a été abandonnée : la CI utilise 3.12.
+
+**Premier essai**
+
+```powershell
+python scripts/run_ingest.py data/FLAT_RCL_POST_2010.txt
+cd dbt
+$env:DBT_PROFILES_DIR = "."
+dbt build --vars "{min_source_rows: 240000}"
+```
+
+```
+248586 lignes chargées dans raw.recalls
+ERROR creating sql incremental model marts.fct_campaign
+  The source and target schemas on this incremental model are out of sync!
+  Source columns not in target: manufacturer_key, loaded_at
+Done. PASS=22 WARN=0 ERROR=1 SKIP=8 TOTAL=31
+```
+
+**Cause** : la base contenait une table `marts.fct_campaign` d'un schéma antérieur, sans `manufacturer_key` ni `loaded_at`. Le modèle est incrémental avec `on_schema_change='fail'` : dbt refuse de compléter une table dont le schéma a changé. C'est le comportement voulu. Les 8 tests ignorés dépendent tous de `fct_campaign`.
+
+**Piège** : le comptage lancé juste après (`15424, 15424`) lisait l'ancienne table. Un comptage après un échec ne valide rien.
+
+Ce qui avait déjà passé dans cet essai : les tests de la source et du staging (dont le volume à 240 000 lignes), le test unitaire, l'unicité au grain campagne, `dim_manufacturer` (1 943 lignes), `bridge_campaign_vehicle` (98 637), `bridge_campaign_component` (18 043), et le snapshot (15 424).
+
+**Correction**
+
+```powershell
+dbt build --full-refresh --vars "{min_source_rows: 240000}"
+python -c "import duckdb; con=duckdb.connect('../data/akl.duckdb', read_only=True); print(con.execute('select count(*), count(distinct campaign_id) from marts.fct_campaign').fetchall()); print(con.execute('select count(*) from marts.fct_campaign where loaded_at is null or manufacturer_key is null').fetchall())"
+```
+
+```
+Done. PASS=31 WARN=0 ERROR=0 SKIP=0 TOTAL=31
+[(15424, 15424)]
+[(0,)]
+```
+
+**Lecture**
+
+- dbt retrouve les 15 424 campagnes de l'ancienne chaîne SQL (section 10) : les deux implémentations concordent sur le grain campagne.
+- Toutes les campagnes ont un constructeur et un horodatage de chargement.
+- Tous les tests, dont le test de double comptage et `assert_every_campaign_has_vehicle`, passent sur les données réelles.
+- Le nom du test de volume affiche `min_source_rows_10` : dbt le construit à l'analyse avec la valeur par défaut. Le seuil appliqué est bien celui passé en `--vars` (vérifié sur l'échantillon, où il échoue).
+
+**Statut** : Vérifié sur le fichier réel.
 
 ---
 
@@ -288,9 +337,9 @@ dbt build --target ci --full-refresh  → PASS=31
 5. **Commande de téléchargement** : confirmer la forme exacte utilisée.
 6. **Documentation officielle** : relire les conditions d'utilisation des données de la NHTSA.
 7. **Commit** : le module d'ingestion est entré dans le dépôt avec `de8c53a` (résolu).
-8. **dbt sur le fichier réel** : lancer `python scripts/run_ingest.py data/FLAT_RCL_POST_2010.txt` puis `dbt build --vars "{min_source_rows: 240000}"`, et comparer le nombre de campagnes de `marts.fct_campaign` aux 15 424 de la section 10.
+8. **dbt sur le fichier réel** : 31/31 et 15 424 campagnes après `--full-refresh` (section 11.10) (résolu).
 9. **Fraîcheur** : elle porte sur `_loaded_at`, pas sur la date de publication NHTSA.
-10. **CI** : relever le résultat du dernier run GitHub Actions sur `main`.
+10. **CI** : run 51779992834 sur `331e7a4` réussi, 1 min 13 s, un artefact publié (résolu).
 
 ---
 
@@ -311,4 +360,6 @@ dbt build --target ci --full-refresh  → PASS=31
 | 10 | 15-18/12/2026 | Ingestion transactionnelle, dbt, snapshot, CI, Airflow (section 11) | Fusionné par la PR #1 | Vérifié (historique git) |
 | 11 | 25/12/2026 | Retrait de l'ancienne chaîne SQL, test `assert_every_campaign_has_vehicle` | pytest 6 réussis, 1 ignoré ; dbt 31/31 sur l'échantillon | Vérifié (échantillon) |
 | 12 | 25/12/2026 | Scénario de révision tardive | échec du test singulier, puis 31/31 après `--full-refresh` | Vérifié (échantillon) |
-| 13 | à faire | `dbt build` sur le fichier réel | — | Non vérifié |
+| 13 | 25/12/2026 | `dbt build` sur le fichier réel | échec de `fct_campaign` (schéma antérieur en base, `on_schema_change='fail'`) | Vérifié |
+| 14 | 25/12/2026 | `dbt build --full-refresh` sur le fichier réel | 31/31 ; 15 424 campagnes distinctes ; 0 sans constructeur ni horodatage | Vérifié |
+| 15 | 25/12/2026 | CI GitHub Actions sur `331e7a4` | succès, 1 min 13 s | Vérifié |
