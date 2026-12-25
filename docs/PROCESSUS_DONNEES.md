@@ -521,7 +521,18 @@ Encodage et année 9999 corrigés. Les notes passent de 13 954 à 1 308, mais 28
 
 Expression corrigée, testée dans DuckDB sur 22 variantes (les 15 résiduelles, les 7 du premier essai, et des notes utiles qui ne doivent pas changer) : 0 écart. Deux cas ajoutés au test unitaire ; nouveau test `assert_no_nhtsa_boilerplate_in_notes` en avertissement. Sur l'échantillon : dbt 52/52, pytest 30 réussis.
 
-**Statut** : encodage et année 9999 vérifiés sur le fichier réel. Notes : seconde mesure sur le fichier réel à faire.
+**Seconde mesure sur le fichier réel** (commit `921629d`, CI run #14, succès, 1 min 1 s) :
+
+```
+dbt build : PASS=51 WARN=1 — assert_no_nhtsa_boilerplate_in_notes : Got 16 results
+4. Notes : 1183 ; sans le texte standard : 1167 ; texte standard plus autre chose (plus de 220 caractères) : 1
+```
+
+281 notes résiduelles → 16. Le test d'avertissement les a signalées sans bloquer le pipeline. Ce ne sont plus des variantes mais des fautes de saisie des constructeurs : `The owner`, `Owner's`, `HighwayTraffic`, `Trafiic`, `SafetyAdministrations`, `Traffic and Safety`, `Highway Safety Administration` (sans « Traffic »), `go toHTTP`, `at1-888`.
+
+**Troisième version de l'expression** : au lieu de décrire la phrase mot à mot, elle s'ancre sur l'invariant « vehicle safety hotline » et retire la phrase qui le contient, de son début à l'URL ou au point. Testée sur 35 variantes distinctes (dont les compléments à garder : Forest River, Nova Bus, Heartland, Braun01) : 0 écart. Leçon : face à du texte saisi à la main, décrire l'invariant plutôt que toutes les formes.
+
+**Statut** : encodage et année 9999 vérifiés sur le fichier réel. Notes : troisième mesure sur le fichier réel à faire.
 
 ---
 
@@ -576,4 +587,6 @@ Expression corrigée, testée dans DuckDB sur 22 variantes (les 15 résiduelles,
 | 25 | 26/12/2026 | Contrôle qualité après correction sur le fichier réel | encodage 0 ; année 9999 : 0 ; notes 1 308 dont 281 avec la phrase standard ; décodage 100 % UTF-8 | Vérifié |
 | 26 | 26/12/2026 | Snapshot réinitialisé (80 fausses versions) | `OK 15424` | Vérifié |
 | 27 | 26/12/2026 | Expression régulière des notes corrigée (22 variantes) | dbt 52/52 sur l'échantillon | Vérifié (échantillon) |
-| 28 | à faire | Notes sur le fichier réel après la seconde correction | — | Non vérifié |
+| 28 | 26/12/2026 | Notes sur le fichier réel après la seconde correction | 1 183 notes, 16 avec la phrase standard (fautes de saisie) ; CI #14 verte | Vérifié |
+| 29 | 26/12/2026 | Expression ancrée sur « vehicle safety hotline » (35 variantes) | 0 écart | Vérifié (cas connus) |
+| 30 | à faire | Notes sur le fichier réel après la troisième correction | — | Non vérifié |
