@@ -11,5 +11,3 @@ DB_PATH = Path(os.getenv("AKL_DB_PATH", DATA_DIR / "akl.duckdb"))
 NHTSA_RECALLS_URL = os.getenv(
     "AKL_NHTSA_URL", "https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip"
 )
-SQL_DIR = ROOT / "sql"
-SEMANTIC_DIR = ROOT / "semantic"

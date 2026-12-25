@@ -1,43 +1,71 @@
 # automotive-knowledge-layer
 
-Prototype d'une couche sémantique et d'une base de connaissances construites sur les mêmes données : les rappels de sécurité automobile publiés par la NHTSA.
-
-Le projet relie les indicateurs (nombre de rappels, véhicules concernés, par composant) et le texte des rappels (défaut, conséquence, réparation) à un référentiel métier commun, avec des garde-fous dès la conception.
+Dépôt compagnon du livre *Mettre un RAG en production*. Le cas pratique porte sur les rappels de sécurité automobile publiés par la NHTSA : une même base sert à répondre à des questions chiffrées (combien de rappels, combien de véhicules, par composant) et à des questions sur le texte des rappels (défaut, conséquence, réparation).
 
 ## Statut
 
-Reconstruction en cours. Modules présents : ingestion, configuration, transformation de staging. Les marts, la couche sémantique, la base de connaissances, le routeur et l'évaluation sont à reconstruire. Le journal de chaque étape est dans `docs/PROCESSUS_DONNEES.md`, et l'architecture cible dans `docs/ARCHITECTURE.md`.
+| Couche | État |
+|---|---|
+| Ingestion du fichier NHTSA dans DuckDB (`akl/ingest.py`) | Fait, testé |
+| Transformations dbt : staging, grain campagne, marts, snapshot SCD2 (`dbt/`) | Fait, testé |
+| Orchestration Airflow 3 (`orchestration/dags/`) | Fait, testé en CI (import et structure) |
+| CI GitHub Actions : pytest, sqlfluff, `dbt build` sur base jetable | Fait |
+| Référentiel métier, base de connaissances, filtre de droits, refus, garde-fous, routeur, évaluation | **À construire** |
+
+La partie RAG n'existe pas encore dans ce dépôt. Les détails sont dans `docs/ARCHITECTURE.md`, et chaque étape est consignée, avec ses commandes et ses résultats, dans `docs/PROCESSUS_DONNEES.md`.
 
 ## Données
 
-Fichier plat officiel NHTSA, rappels depuis 2010 : https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip
+Fichier plat officiel NHTSA, rappels depuis 2010 : https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip  
+Description des colonnes : https://static.nhtsa.gov/odi/ffdd/rcl/RCL.txt
 
-Les données ne sont pas versionnées. Place le zip et son contenu extrait dans `data/` (ignoré par git).
+Les données ne sont pas versionnées : place le zip et le `.txt` extrait dans `data/` (ignoré par git). L'empreinte SHA-256 du zip utilisé est dans `docs/hash.txt`.
 
 ## Installation
 
 ```
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1      # Windows PowerShell
-pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1          # Windows PowerShell ; source .venv/bin/activate sous Linux/macOS
+pip install -r requirements.txt -r requirements-dbt.txt
 ```
+
+Airflow s'installe dans un environnement séparé, avec les contraintes officielles (voir `.github/workflows/ci.yml`) : ses dépendances entrent en conflit avec celles de dbt.
+
+## Construire la base
+
+```
+python scripts/run_ingest.py data/FLAT_RCL_POST_2010.txt
+cd dbt
+dbt build
+```
+
+Sous PowerShell, si nécessaire : `$env:DBT_PROFILES_DIR = "."` avant `dbt build`.
+
+`dbt build` exécute les modèles, le snapshot, les tests de données et le test unitaire. Le fait `fct_campaign` est incrémental, avec une fenêtre de rattrapage de 30 jours (`lookback_days`) ; une révision plus ancienne n'est pas absorbée et fait échouer le test `assert_potentially_affected_not_double_counted`. Dans ce cas : `dbt build --full-refresh`.
 
 ## Tests
 
 ```
-python -m pytest -q
+python -m pytest -q tests                    # ingestion ; le test du DAG est ignoré sans Airflow
+python scripts/run_ingest.py tests/fixtures/FLAT_RCL_sample.txt --db data/ci.duckdb
+cd dbt && dbt build --target ci              # tests dbt sur l'échantillon synthétique
 ```
 
-Les tests utilisent un échantillon synthétique (`tests/fixtures/FLAT_RCL_sample.txt`). Ils vérifient le comportement du code, pas la conformité aux données réelles.
+Les tests utilisent un échantillon synthétique de 12 lignes (`tests/fixtures/FLAT_RCL_sample.txt`). Ils vérifient le comportement du code, pas la conformité aux données réelles.
 
-## Chargement du fichier réel
+## Démo de l'incrémental et du snapshot
 
 ```
-python -c "from pathlib import Path; from akl.ingest import load; print(load(Path('data/FLAT_RCL_POST_2010.txt')))"
+python scripts/simulate_batch2.py --db data/ci.duckdb          # révision récente + nouvelle campagne
+python scripts/simulate_batch2.py --db data/ci.duckdb --late   # + révision hors fenêtre : le test singulier échoue
 ```
+
+À lancer sur la base de démo uniquement : le script modifie `raw.recalls`.
 
 ## Limites connues
 
-- Le format des colonnes n'est pas encore confronté à la documentation officielle `RCL.txt`.
-- L'encodage est supposé cp1252.
-- Les classifications d'accès (public, après-vente, interne) sont simulées : toutes les données NHTSA sont publiques.
+- L'encodage du fichier est supposé cp1252 ; les caractères non décodables sont remplacés sans être comptés.
+- La fraîcheur de la source est mesurée sur `_loaded_at`, c'est-à-dire la date du chargement, pas la date de publication par la NHTSA.
+- Le test de volume du staging utilise par défaut un minimum de 10 lignes. Sur les données réelles, passer un seuil réaliste : `dbt build --vars "{min_source_rows: 240000}"`.
+- Il n'existe ni API, ni interface : les points d'entrée sont les scripts et dbt.
+- Les classifications d'accès qui seront utilisées par la base de connaissances seront simulées : toutes les données NHTSA sont publiques.

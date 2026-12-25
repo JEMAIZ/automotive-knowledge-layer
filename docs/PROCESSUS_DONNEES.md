@@ -183,19 +183,7 @@ python -c "import duckdb; con=duckdb.connect('data/akl.duckdb'); print(con.execu
 
 ---
 
-## 9. Points ouverts
-
-1. **Schéma** : vérifié contre `RCL.txt` (voir section 11). Le champ 21 est écrit `CONEQUENCE_DEFECT` dans la source ; le code garde `consequence_defect`.
-2. **Encodage** : cp1252 supposé, avec `errors="replace"`. Des caractères peuvent être remplacés sans alerte. Il faut compter les remplacements.
-3. **Lignes vides** : le compte de 248 586 inclut les lignes vides. Vérifier leur nombre.
-4. **Ancien fichier** : confirmer le renommage ou la suppression de `FLAT_RCL_POST_2010.ancien.txt`.
-5. **Commande de téléchargement** : confirmer la forme exacte utilisée.
-6. **Documentation officielle** : relire les conditions d'utilisation des données de la NHTSA.
-7. **Commit** : noter le hash du commit qui contient ce module dans le nouveau dépôt.
-
----
-
-## 11. Vérification du schéma
+## 9. Vérification du schéma
 
 **Source** : `RCL.txt`, téléchargé depuis https://static.nhtsa.gov/odi/ffdd/rcl/RCL.txt, dernière mise à jour indiquée par la NHTSA : mai 2025.
 
@@ -215,7 +203,9 @@ Résultat : 29 colonnes pour 248 586 lignes, aucune autre valeur.
 
 ---
 
-## 12. Transformation et contrôle des comptes
+## 10. Transformation SQL et contrôle des comptes (chaîne retirée)
+
+> Cette chaîne (`sql/`, `akl/transform.py`) a été remplacée par dbt en décembre (section 11) puis retirée du dépôt le 25/12/2026. Ses résultats restent la référence de comparaison pour dbt.
 
 **Commande** (dans le dépôt `akl-rebuild`, environnement activé) :
 
@@ -244,7 +234,67 @@ python -c "import duckdb; con=duckdb.connect('data/akl.duckdb'); print(con.execu
 
 ---
 
-## 10. Journal synthétique
+## 11. Itérations de décembre : traçabilité, dbt, Airflow, CI
+
+Source : historique git du dépôt (commits du 15 au 18/12/2026, fusionnés par la pull request #1, `cba12b1`). Les résultats sur l'échantillon synthétique ont été relevés le 25/12/2026. Aucun résultat sur le fichier réel n'a encore été consigné pour cette chaîne.
+
+| Itération | Commits | Contenu |
+|---|---|---|
+| 11.1 Outillage | `5fd7154` | `requirements-dbt.txt` (dbt-core et dbt-duckdb 1.12, sqlfluff 3.5), `scripts/run_ingest.py`, `scripts/simulate_batch2.py` |
+| 11.2 Ingestion fiable | `f2df1cc`, `63d09dc` | chargement transactionnel (un fichier invalide ne vide plus la table) ; colonnes `_loaded_at` et `_source_file` |
+| 11.3 Projet dbt | `e959057`, `4361aec`, `60797da`, `6d4e62b` | profil DuckDB, source `nhtsa.recalls` avec fraîcheur, staging, schémas sans préfixe |
+| 11.4 Tests du staging | `46b457c`, `bfd91fd`, `0949fa2` | tests de colonnes, test générique `non_negative`, test unitaire du parsing, test de volume |
+| 11.5 Grain campagne et marts | `39ea9f4`, `39cb3ad`, `952f0dd` | `int_campaign_state`, bridges, `dim_manufacturer`, `fct_campaign` incrémental sous contrat |
+| 11.6 Révisions | `dbc89ca`, `2b8388e` | test singulier de cohérence de `potentially_affected` ; snapshot SCD2 `snap_campaign` |
+| 11.7 Qualité et CI | `3707f5a`, `9de4ca9`, `e77e9f5` | sqlfluff ; workflow GitHub Actions |
+| 11.8 Orchestration | `b8a0d49`, `b5bb8ad` | DAG Airflow 3 et test d'intégrité |
+| 11.9 Remise à plat | (commit du 25/12/2026) | retrait de `sql/`, `akl/transform.py`, `tests/test_transform.py`, `tests/test_marts.py` ; ajout du test dbt `assert_every_campaign_has_vehicle`, qui reprend le seul contrôle non couvert par dbt ; mise à jour du README et de l'architecture |
+
+**Commandes et résultats sur l'échantillon** (Linux, Python 3, base jetable) :
+
+```
+python -m pytest -q tests
+python scripts/run_ingest.py tests/fixtures/FLAT_RCL_sample.txt --db data/ci.duckdb
+cd dbt && sqlfluff lint models tests && dbt build --target ci
+```
+
+```
+6 passed, 1 skipped          (le test du DAG est ignoré sans Airflow)
+12 lignes chargées dans raw.recalls
+sqlfluff : aucune erreur
+dbt build : PASS=31 WARN=0 ERROR=0
+```
+
+**Scénario de révision tardive** :
+
+```
+python scripts/simulate_batch2.py --db data/ci.duckdb --late
+dbt build --target ci                 → FAIL 1 assert_potentially_affected_not_double_counted
+dbt build --target ci --full-refresh  → PASS=31
+```
+
+**Test de volume avec un seuil réaliste** : `dbt test --select stg_nhtsa__recalls --vars "{min_source_rows: 240000}"` échoue sur l'échantillon de 12 lignes, comme attendu : la variable est bien prise en compte.
+
+**Statut** : Vérifié sur l'échantillon. Non vérifié sur le fichier réel. L'état de la CI sur GitHub n'a pas été consulté.
+
+---
+
+## 12. Points ouverts
+
+1. **Schéma** : vérifié contre `RCL.txt` (voir section 9). Le champ 21 est écrit `CONEQUENCE_DEFECT` dans la source ; le code garde `consequence_defect`.
+2. **Encodage** : cp1252 supposé, avec `errors="replace"`. Des caractères peuvent être remplacés sans alerte. Il faut compter les remplacements.
+3. **Lignes vides** : aucune. Les 248 586 lignes ont 29 colonnes (section 9) et sont toutes chargées (section 7) (résolu).
+4. **Ancien fichier** : confirmer le renommage ou la suppression de `FLAT_RCL_POST_2010.ancien.txt`.
+5. **Commande de téléchargement** : confirmer la forme exacte utilisée.
+6. **Documentation officielle** : relire les conditions d'utilisation des données de la NHTSA.
+7. **Commit** : le module d'ingestion est entré dans le dépôt avec `de8c53a` (résolu).
+8. **dbt sur le fichier réel** : lancer `python scripts/run_ingest.py data/FLAT_RCL_POST_2010.txt` puis `dbt build --vars "{min_source_rows: 240000}"`, et comparer le nombre de campagnes de `marts.fct_campaign` aux 15 424 de la section 10.
+9. **Fraîcheur** : elle porte sur `_loaded_at`, pas sur la date de publication NHTSA.
+10. **CI** : relever le résultat du dernier run GitHub Actions sur `main`.
+
+---
+
+## 13. Journal synthétique
 
 | # | Date | Action | Résultat | Statut |
 |---|---|---|---|---|
@@ -258,3 +308,7 @@ python -c "import duckdb; con=duckdb.connect('data/akl.duckdb'); print(con.execu
 | 7 | 25/11/2026 | Comptage des colonnes par ligne du fichier réel | 29 colonnes pour les 248 586 lignes | Vérifié |
 | 8 | 25/11/2026 | Staging et marts sur le fichier réel (`transform.run`) | `01_stg_recalls.sql` et `02_marts.sql` appliqués | Vérifié |
 | 9 | 25/11/2026 | Contrôle des comptes après transformation | 15 424 campagnes, 15 424 identifiants distincts ; 248 586 lignes en staging ; 0 ligne sans numéro de campagne | Vérifié |
+| 10 | 15-18/12/2026 | Ingestion transactionnelle, dbt, snapshot, CI, Airflow (section 11) | Fusionné par la PR #1 | Vérifié (historique git) |
+| 11 | 25/12/2026 | Retrait de l'ancienne chaîne SQL, test `assert_every_campaign_has_vehicle` | pytest 6 réussis, 1 ignoré ; dbt 31/31 sur l'échantillon | Vérifié (échantillon) |
+| 12 | 25/12/2026 | Scénario de révision tardive | échec du test singulier, puis 31/31 après `--full-refresh` | Vérifié (échantillon) |
+| 13 | à faire | `dbt build` sur le fichier réel | — | Non vérifié |
