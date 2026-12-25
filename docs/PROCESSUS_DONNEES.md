@@ -359,7 +359,28 @@ Résultat : 41 racines. Les plus fréquentes : `EQUIPMENT` (2 945 campagnes), `E
 | Racine `SERVICE BRAKES, HYDRAULIC` retirée du seed | `assert_every_component_root_has_domain` : FAIL 1 ; `test_seed_is_in_sync_with_glossary` : échec |
 | Seed restauré | 42/42 |
 
-**Statut** : Vérifié sur l'échantillon et contre la liste réelle des racines. Le `dbt build` sur le fichier réel avec le référentiel reste à lancer.
+**Sur le fichier réel** (Windows, `dbt build --vars "{min_source_rows: 240000}"`, cible `dev`) :
+
+```
+OK loaded seed file reference.component_domain ...... [INSERT 41]
+OK created sql table model marts.dim_component_domain [OK 41]
+PASS assert_every_component_root_has_domain
+OK created sql incremental model marts.fct_campaign . [OK 82]
+OK snapshotted snapshots.snap_campaign .............. [OK 0]
+Done. PASS=42 WARN=0 ERROR=0 SKIP=0 TOTAL=42
+```
+
+`select count(*) from marts.dim_component_domain` → `[(41,)]`.
+
+Lecture :
+
+- toutes les racines réelles sont couvertes par le référentiel ;
+- `fct_campaign` n'a retraité que 82 campagnes, celles reçues dans la fenêtre de rattrapage de 30 jours, au lieu des 15 424 : l'incrémental fonctionne comme prévu ;
+- le snapshot n'a créé aucune version : aucune campagne n'a changé depuis le passage précédent.
+
+Commit `8c20889`. CI GitHub Actions : run 51826354765, succès, 55 s.
+
+**Statut** : Vérifié sur l'échantillon et sur le fichier réel.
 
 ---
 
@@ -375,7 +396,7 @@ Résultat : 41 racines. Les plus fréquentes : `EQUIPMENT` (2 945 campagnes), `E
 8. **dbt sur le fichier réel** : 31/31 et 15 424 campagnes après `--full-refresh` (section 11.10) (résolu).
 9. **Fraîcheur** : elle porte sur `_loaded_at`, pas sur la date de publication NHTSA.
 10. **CI** : run 51779992834 sur `331e7a4` réussi, 1 min 13 s, un artefact publié (résolu).
-11. **Référentiel sur le fichier réel** : lancer `dbt build --vars "{min_source_rows: 240000}"` et vérifier que `assert_every_component_root_has_domain` passe et que `marts.dim_component_domain` compte 41 lignes.
+11. **Référentiel sur le fichier réel** : 42/42, 41 lignes dans `marts.dim_component_domain` (section 11.11) (résolu).
 
 ---
 
@@ -400,4 +421,5 @@ Résultat : 41 racines. Les plus fréquentes : `EQUIPMENT` (2 945 campagnes), `E
 | 14 | 25/12/2026 | `dbt build --full-refresh` sur le fichier réel | 31/31 ; 15 424 campagnes distinctes ; 0 sans constructeur ni horodatage | Vérifié |
 | 15 | 25/12/2026 | CI GitHub Actions sur `331e7a4` | succès, 1 min 13 s | Vérifié |
 | 16 | 25/12/2026 | Référentiel métier : 14 domaines, 41 racines | concordance exacte avec les racines réelles ; dbt 42/42 sur l'échantillon ; test négatif conforme | Vérifié (échantillon) |
-| 17 | à faire | `dbt build` sur le fichier réel avec le référentiel | — | Non vérifié |
+| 17 | 25/12/2026 | `dbt build` sur le fichier réel avec le référentiel | 42/42 ; 41 racines couvertes ; incrémental : 82 campagnes retraitées ; snapshot : 0 changement | Vérifié |
+| 18 | 25/12/2026 | CI GitHub Actions sur `8c20889` | succès, 55 s | Vérifié |
