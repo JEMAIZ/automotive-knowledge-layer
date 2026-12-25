@@ -119,6 +119,7 @@ SCD2 sur `int_campaign_state`, stratégie `check` sur `potentially_affected`, `r
 | `assert_potentially_affected_not_double_counted` | écart entre le fait et la valeur dédoublonnée du staging : double comptage, ou révision tardive non absorbée |
 | `assert_every_campaign_has_vehicle` | campagne du fait sans véhicule lié |
 | `assert_every_component_root_has_domain` | racine de composant absente du référentiel métier |
+| `assert_no_nhtsa_boilerplate_in_notes` (avertissement) | note qui contient encore la phrase standard NHTSA : variante non couverte par l'expression régulière |
 | `test_kb_passages_split` (unitaire) | découpage en passages : champ blanc ignoré, défaut et conséquence ensemble, exclusion des équipements |
 | `non_negative` (générique) | valeur strictement négative |
 | `row_count_at_least` (générique) | source vide ou tronquée, que les autres tests laisseraient passer |

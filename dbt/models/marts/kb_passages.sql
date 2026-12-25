@@ -7,6 +7,8 @@
 -- Un champ vide ou blanc ne produit pas de passage.
 -- Notes : la phrase standard « Owners may also contact the NHTSA Vehicle Safety Hotline… »
 -- (94 % des notes du fichier réel au 25/12/2026) est retirée ; seul le reste devient un passage.
+-- Variantes couvertes : « may also contact » ou « may contact », avec ou sans URL, lien HTML,
+-- apostrophe droite ou typographique. Le test assert_no_nhtsa_boilerplate_in_notes signale les oublis.
 
 with campaigns as (
 
@@ -61,9 +63,9 @@ candidates as (
         'interne' as classification,
         nullif(trim(regexp_replace(
             notes_text,
-            '(owners|customers)\s+may\s+also\s+contact\s+the\s+national\s+highway\s+traffic\s+safety\s+'
-            || 'administration\S*\s+vehicle\s+safety\s+hotline.*?'
-            || '(<a\s[^>]*>.*?</a>|[a-z0-9./:-]*\.gov\b)\s*\.?',
+            '(owners|customers|consumers)\s+may\s+(also\s+)?contact\s+the\s+national\s+highway\s+traffic\s+'
+            || 'safety\s+administration\S*\s+vehicle\s+safety\s+hotline[^.]*?'
+            || '(go\s+to\s+(<a\s[^>]*>.*?</a>|[a-z0-9./:-]*\.gov\b)\s*\.?|\.)',
             '',
             'gi'
         )), '') as passage_text

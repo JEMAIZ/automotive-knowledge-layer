@@ -25,6 +25,8 @@ BOILERPLATE = "VEHICLE SAFETY HOTLINE"
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--db", type=Path, default=DB_PATH)
+    parser.add_argument("--show-residual-notes", type=int, default=0, metavar="N",
+                        help="affiche N notes qui contiennent encore la phrase standard")
     args = parser.parse_args()
     con = duckdb.connect(str(args.db), read_only=True)
     try:
@@ -57,6 +59,16 @@ def main() -> None:
                     "and strpos(upper(passage_text), ?) > 0 and length(passage_text) > 220", [BOILERPLATE])
         print(f"4. Notes : {notes} ; sans le texte standard : {useful} ; "
               f"texte standard plus autre chose (plus de 220 caractères) : {mixed}")
+
+        if args.show_residual_notes:
+            rows = con.execute(
+                "select passage_id, passage_text from marts.kb_passages where passage_type = 'notes' "
+                "and strpos(upper(passage_text), ?) > 0 order by md5(passage_id) limit ?",
+                [BOILERPLATE, args.show_residual_notes],
+            ).fetchall()
+            print(f"\nNotes contenant encore la phrase standard ({len(rows)} affichées) :")
+            for pid, text in rows:
+                print(f"--- {pid}\n{text!r}")
     finally:
         con.close()
 

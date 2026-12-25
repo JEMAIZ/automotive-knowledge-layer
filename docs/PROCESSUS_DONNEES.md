@@ -489,7 +489,39 @@ Le point 5 corrige une décision prise le 25/12/2026 sur une hypothèse non vér
 
 **Incident** : le commit `dd4d9d0` (« Journal : base de connaissances validée… ») a remplacé le journal par une version plus ancienne, identique à celle de `1c10173` : la section 11.12 avait disparu (42 lignes supprimées). Cause probable : copie d'un ancien téléchargement portant le même nom. Section restaurée dans le commit suivant. Prévention : vérifier `git diff --stat` avant chaque commit du journal, qui doit montrer des ajouts.
 
-**Statut** : Vérifié sur l'échantillon. Les mesures après correction sur le fichier réel restent à faire.
+**Sur le fichier réel, premier passage** (commit `97f2173`, CI run 51861615754, succès, 55 s) :
+
+```powershell
+python scripts/run_ingest.py data/FLAT_RCL_POST_2010.txt
+```
+
+```
+248586 lignes chargées dans raw.recalls
+Décodage : ascii=237835, utf8=8958, utf8_c1_repaired=1793
+```
+
+Aucune ligne n'a eu besoin du repli cp1252 : **le fichier est entièrement en UTF-8**. L'hypothèse « cp1252 », posée en novembre sans vérification, était fausse. Les 1 793 lignes réparées contiennent du texte cp1252 réencodé en UTF-8 en amont (affiché `Â’`).
+
+`python scripts/data_quality_report.py` après `dbt build --full-refresh` :
+
+```
+2. Passages mal encodés : 0 (campagnes : 0) sur 32156
+3. Lignes véhicule avec model_year = 9999 : 0 sur 98637
+4. Notes : 1308 ; sans le texte standard : 1027 ; texte standard plus autre chose (plus de 220 caractères) : 13
+```
+
+Encodage et année 9999 corrigés. Les notes passent de 13 954 à 1 308, mais 281 contiennent encore la phrase standard.
+
+**Snapshot pollué, puis réinitialisé** : le `--full-refresh` a produit `snap_campaign … OK 80`, soit 80 nouvelles versions de campagnes. Ce ne sont pas des révisions NHTSA : la correction d'encodage a modifié `remedy_text`, que le snapshot suit. Aucun historique réel n'existant encore, la table `snapshots.snap_campaign` a été supprimée et reconstruite (`OK 15424`, instantané initial). Leçon : une correction en amont crée de fausses versions dans un historique SCD2 si on ne la prévoit pas.
+
+**Variantes manquées par l'expression régulière** (`python scripts/data_quality_report.py --show-residual-notes 15`) :
+
+- « may contact » sans « also » (format de 2012, 13 exemples sur 15) ;
+- phrase sans URL, terminée après le numéro TTY (`19V693000`).
+
+Expression corrigée, testée dans DuckDB sur 22 variantes (les 15 résiduelles, les 7 du premier essai, et des notes utiles qui ne doivent pas changer) : 0 écart. Deux cas ajoutés au test unitaire ; nouveau test `assert_no_nhtsa_boilerplate_in_notes` en avertissement. Sur l'échantillon : dbt 52/52, pytest 30 réussis.
+
+**Statut** : encodage et année 9999 vérifiés sur le fichier réel. Notes : seconde mesure sur le fichier réel à faire.
 
 ---
 
@@ -541,4 +573,7 @@ Le point 5 corrige une décision prise le 25/12/2026 sur une hypothèse non vér
 | 22 | 25/12/2026 | Tirage d'évaluation (graine 42) | 52 campagnes, empreinte `e963433b…` | Vérifié |
 | 23 | 25/12/2026 | Contrôle qualité sur le fichier réel | encodage 457 passages ; année 9999 : 3 031 lignes ; notes standard : 94 % ; equipement : rappels de véhicules | Vérifié |
 | 24 | 25/12/2026 | Quatre corrections (encodage, année 9999, notes, exclusion) | pytest 30 réussis ; dbt 51/51 sur l'échantillon | Vérifié (échantillon) |
-| 25 | à faire | Contrôle qualité après correction sur le fichier réel | — | Non vérifié |
+| 25 | 26/12/2026 | Contrôle qualité après correction sur le fichier réel | encodage 0 ; année 9999 : 0 ; notes 1 308 dont 281 avec la phrase standard ; décodage 100 % UTF-8 | Vérifié |
+| 26 | 26/12/2026 | Snapshot réinitialisé (80 fausses versions) | `OK 15424` | Vérifié |
+| 27 | 26/12/2026 | Expression régulière des notes corrigée (22 variantes) | dbt 52/52 sur l'échantillon | Vérifié (échantillon) |
+| 28 | à faire | Notes sur le fichier réel après la seconde correction | — | Non vérifié |

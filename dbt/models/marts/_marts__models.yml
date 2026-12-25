@@ -142,6 +142,8 @@ unit_tests:
           - {campaign_id: "C1", defect_text: "Brake seal may leak.", consequence_text: "Loss of braking.", remedy_text: "Replace seal.", notes_text: "Internal ref."}
           - {campaign_id: "C2", defect_text: "Strap may tear.", consequence_text: null, remedy_text: "   ", notes_text: null}
           - {campaign_id: "C3", defect_text: "Latch may break.", consequence_text: null, remedy_text: "Replace latch.", notes_text: "Owners may also contact the National Highway Traffic Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 1-800-424-9153), or go to www.nhtsa.gov."}
+          - {campaign_id: "C5", defect_text: "Pump may fail.", consequence_text: null, remedy_text: "Replace pump.", notes_text: "HONDA'S RECALL CAMPAIGN NUMBER IS S22.CUSTOMERS MAY CONTACT THE NATIONAL HIGHWAY TRAFFIC SAFETY ADMINISTRATION'S VEHICLE SAFETY HOTLINE AT 1-888-327-4236 (TTY: 1-800-424-9153); OR GO TO HTTP://WWW.SAFERCAR.GOV."}
+          - {campaign_id: "C6", defect_text: "Bolt may loosen.", consequence_text: null, remedy_text: "Torque bolt.", notes_text: "Owners may also contact the National Highway Traffic Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 1-800-424-9153)."}
           - {campaign_id: "C4", defect_text: "Seal may leak.", consequence_text: null, remedy_text: "Replace seal.", notes_text: "GM'S RECALL NO. N100023.OWNERS MAY ALSO CONTACT THE NATIONAL HIGHWAY TRAFFIC SAFETY ADMINISTRATION'S VEHICLE SAFETY HOTLINE AT 1-888-327-4236 (TTY 1-800-424-9153), OR GO TO <A HREF=HTTP://WWW.SAFERCAR.GOV>HTTP://WWW.SAFERCAR.GOV</A> ."}
       - input: ref('bridge_campaign_component')
         rows:
@@ -149,6 +151,8 @@ unit_tests:
           - {campaign_id: "C2", component_root: "EQUIPMENT"}
           - {campaign_id: "C3", component_root: "STRUCTURE"}
           - {campaign_id: "C4", component_root: "SERVICE BRAKES"}
+          - {campaign_id: "C5", component_root: "SERVICE BRAKES"}
+          - {campaign_id: "C6", component_root: "STRUCTURE"}
       - input: ref('dim_component_domain')
         rows:
           - {component_root: "SERVICE BRAKES", domain: "freinage", excluded_by_default: false}
@@ -165,3 +169,8 @@ unit_tests:
         - {passage_id: "C4:defaut_consequence", classification: "public", passage_text: "Seal may leak.", excluded_by_default: false}
         - {passage_id: "C4:reparation", classification: "apres_vente", passage_text: "Replace seal.", excluded_by_default: false}
         - {passage_id: "C4:notes", classification: "interne", passage_text: "GM'S RECALL NO. N100023.", excluded_by_default: false}
+        - {passage_id: "C5:defaut_consequence", classification: "public", passage_text: "Pump may fail.", excluded_by_default: false}
+        - {passage_id: "C5:reparation", classification: "apres_vente", passage_text: "Replace pump.", excluded_by_default: false}
+        - {passage_id: "C5:notes", classification: "interne", passage_text: "HONDA'S RECALL CAMPAIGN NUMBER IS S22.", excluded_by_default: false}
+        - {passage_id: "C6:defaut_consequence", classification: "public", passage_text: "Bolt may loosen.", excluded_by_default: false}
+        - {passage_id: "C6:reparation", classification: "apres_vente", passage_text: "Torque bolt.", excluded_by_default: false}
