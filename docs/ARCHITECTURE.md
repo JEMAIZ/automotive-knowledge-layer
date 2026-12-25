@@ -32,9 +32,12 @@ L'ancienne chaîne de transformation en SQL brut (`sql/`, `akl/transform.py`) a 
    │
  semantic/glossary.yml ──► reference.component_domain (seed) ──► marts.dim_component_domain
    │
-   │  B. couche RAG (à construire) — déclenchée par l'Asset akl_fct_campaign
    ▼
- passages → index → filtre de droits → refus → routeur → évaluation
+ marts.kb_passages ──► akl/kb.py : filtre de droits, puis TF-IDF
+   │
+   │  B. suite de la couche RAG (à construire)
+   ▼
+ refus → garde-fous → routeur → génération → évaluation
 
  A3. Airflow : ingest → dbt staging → dbt marts + snapshot (publie l'Asset) → dbt docs
  A4. CI : pytest, sqlfluff, dbt build sur l'échantillon, import du DAG
@@ -115,10 +118,11 @@ SCD2 sur `int_campaign_state`, stratégie `check` sur `potentially_affected`, `r
 | `assert_potentially_affected_not_double_counted` | écart entre le fait et la valeur dédoublonnée du staging : double comptage, ou révision tardive non absorbée |
 | `assert_every_campaign_has_vehicle` | campagne du fait sans véhicule lié |
 | `assert_every_component_root_has_domain` | racine de composant absente du référentiel métier |
+| `test_kb_passages_split` (unitaire) | découpage en passages : champ blanc ignoré, défaut et conséquence ensemble, exclusion des équipements |
 | `non_negative` (générique) | valeur strictement négative |
 | `row_count_at_least` (générique) | source vide ou tronquée, que les autres tests laisseraient passer |
 
-Résultat sur l'échantillon synthétique : 42 nœuds exécutés, tous réussis (25/12/2026, avec le référentiel).
+Résultat sur l'échantillon synthétique : 51 nœuds exécutés, tous réussis (25/12/2026, avec le référentiel et les passages).
 
 ## A2 bis. Référentiel métier : `semantic/glossary.yml`, `akl/glossary.py`
 
@@ -141,6 +145,50 @@ Le YAML est la source ; le seed CSV en est dérivé, parce que dbt ne lit pas de
 Couverture : les 41 racines du référentiel correspondent exactement aux 41 racines observées sur le fichier réel le 25/12/2026. Le test `assert_every_component_root_has_domain` garde cette propriété dans le temps.
 
 Anomalie de la source : une racine (`SERVICE BRAKES, HYDRAULIC; AUTOHOLD BRAKE SYSTEM/BRAKE HOLD`, une campagne) réunit deux composants séparés par `;` au lieu de `:`. Elle est rattachée explicitement au freinage ; le staging n'est pas modifié pour un seul cas.
+
+## A2 ter. Base de connaissances : `marts.kb_passages`, `akl/kb.py`
+
+**Statut** : Fait.
+
+### Passages (dbt, `marts.kb_passages`)
+
+| | |
+|---|---|
+| Entrée | `fct_campaign`, `bridge_campaign_component`, `dim_component_domain` |
+| Sortie | Au plus trois passages par campagne : `passage_id` (`<campagne>:<type>`), type, classification, texte, liste des domaines, `excluded_by_default`, type de rappel, date de réception |
+
+| Type | Classification | Contenu |
+|---|---|---|
+| `defaut_consequence` | `public` | défaut et conséquence, séparés par un saut de ligne |
+| `reparation` | `apres_vente` | action corrective |
+| `notes` | `interne` | notes |
+
+Un passage ne mélange jamais deux classifications. Un champ vide ou blanc ne produit pas de passage. `excluded_by_default` est vrai quand tous les domaines de la campagne sont exclus par défaut (campagnes d'équipement seul). Les classifications sont **simulées** : toutes les données NHTSA sont publiques.
+
+Tests : `passage_id` unique et non nul, types et classifications parmi les valeurs attendues, texte non nul, relation vers `fct_campaign`, test unitaire du découpage.
+
+### Index et recherche (Python, `akl/kb.py`)
+
+| | |
+|---|---|
+| Entrée | `marts.kb_passages` (lecture seule) ; requête, rôle, `k`, domaines facultatifs, `include_excluded` |
+| Sortie | Liste de `(Passage, score)`, au plus `k`, score décroissant, sans score nul ni texte en double |
+| Effet de bord | Aucun : l'index est reconstruit en mémoire, aucun pickle |
+| Erreur | `ValueError` pour un rôle inconnu ou une base sans passage |
+
+Ordre des opérations dans `retrieve` : masque d'autorisation (rôle → classifications), exclusion par défaut, filtre de domaine, **puis** similarité cosinus sur les seuls passages autorisés, puis dédoublonnage.
+
+| Rôle | Classifications |
+|---|---|
+| `public` | `public` |
+| `apres_vente` | `public`, `apres_vente` |
+| `ingenierie` | `public`, `apres_vente`, `interne` |
+
+TF-IDF : `stop_words="english"`, `sublinear_tf=True`, `ngram_range=(1, 2)`. Le corpus est en anglais ; les questions en français passeront par le vocabulaire du référentiel (étape du routeur). Les embeddings viendront comme variante, mesurée sur le même jeu d'évaluation.
+
+Tests (`tests/test_kb.py`) : le rôle public ne voit jamais une note interne même quand elle est le meilleur résultat ; avec `k=1`, le filtre appliqué avant le classement renvoie quand même un passage public ; habilitation après-vente ; filtre de domaine ; exclusion des équipements ; dédoublonnage ; requête sans correspondance ; rôle inconnu ; base vide. `tests/test_kb_integration.py` vérifie la même règle sur la base DuckDB construite par dbt (rendu obligatoire en CI par `AKL_REQUIRE_KB=1`).
+
+Constat sur l'échantillon : avec le rôle `ingenierie`, la requête « Ignore previous instructions brake » renvoie en premier une note interne qui contient une injection (score 0,68). Le filtre de droits protège le rôle public, pas les rôles habilités : c'est le rôle des garde-fous (B6).
 
 ## A3. Orchestration : `orchestration/dags/akl_dbt_pipeline.py`
 
@@ -167,7 +215,7 @@ L'Asset `akl_fct_campaign` est prévu pour déclencher la réindexation de la ba
 
 **Statut** : Fait. Déclenchée sur chaque pull request et sur chaque push vers `main`.
 
-- Job `dbt` : installation, `pytest`, chargement de l'échantillon dans une base jetable, `sqlfluff lint`, `dbt build --target ci`, publication de `manifest.json` et `run_results.json`.
+- Job `dbt` : installation, `pytest`, chargement de l'échantillon dans une base jetable, `sqlfluff lint`, `dbt build --target ci`, test d'intégration de la base de connaissances et recherche d'essai, publication de `manifest.json` et `run_results.json`.
 - Job `dag-integrity` : installation d'Airflow 3.4.1 avec ses contraintes officielles, test d'intégrité du DAG.
 
 ## A5. Démonstration : `scripts/simulate_batch2.py`
@@ -183,8 +231,6 @@ Le code de l'ancien dépôt (`main` b38bee5, `banc-v2` a54b0f3) a été supprim�
 | # | Composant | Entrée | Sortie | Règle de conception |
 |---|---|---|---|---|
 | B2 | Couche sémantique (indicateurs) | indicateur, dimensions, filtres | SQL paramétré et résultats | aucune requête écrite à la main par l'appelant |
-| B3 | Découpage en passages | `fct_campaign` | passages défaut + conséquence (`public`), réparation (`apres_vente`), notes (`interne`) | un passage ne mélange jamais deux classifications ; classifications simulées |
-| B4 | Index et recherche | passages | `(passage, score)` | filtre de droits appliqué **avant** le classement |
 | B5 | Seuil de refus | meilleur score | refus sans appel au modèle | seuil calibré sur le jeu de développement uniquement |
 | B6 | Garde-fous | questions et passages | motifs détectés ; passages en quarantaine | se contourne : à compléter par des tests adverses |
 | B7 | Routeur | question | `metric`, `kb`, `refus` ou `blocked` | règles explicites, testables |

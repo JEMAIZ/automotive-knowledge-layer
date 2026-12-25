@@ -97,3 +97,60 @@ models:
       - name: inferable
         data_tests:
           - not_null
+
+  - name: kb_passages
+    description: >
+      Passages de la base de connaissances (au plus trois par campagne), chacun avec une
+      classification unique. Classifications simulées : toutes les données NHTSA sont publiques.
+      excluded_by_default est vrai quand tous les domaines de la campagne sont exclus par défaut.
+    columns:
+      - name: passage_id
+        data_tests:
+          - unique
+          - not_null
+      - name: campaign_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_campaign')
+                field: campaign_id
+      - name: passage_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["defaut_consequence", "reparation", "notes"]
+      - name: classification
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["public", "apres_vente", "interne"]
+      - name: passage_text
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: test_kb_passages_split
+    description: >
+      Trois champs remplis donnent trois passages ; un champ blanc n'en donne pas ;
+      défaut et conséquence restent ensemble ; une campagne d'équipement seul est exclue par défaut.
+    model: kb_passages
+    given:
+      - input: ref('fct_campaign')
+        rows:
+          - {campaign_id: "C1", defect_text: "Brake seal may leak.", consequence_text: "Loss of braking.", remedy_text: "Replace seal.", notes_text: "Internal ref."}
+          - {campaign_id: "C2", defect_text: "Strap may tear.", consequence_text: null, remedy_text: "   ", notes_text: null}
+      - input: ref('bridge_campaign_component')
+        rows:
+          - {campaign_id: "C1", component_root: "SERVICE BRAKES"}
+          - {campaign_id: "C2", component_root: "EQUIPMENT"}
+      - input: ref('dim_component_domain')
+        rows:
+          - {component_root: "SERVICE BRAKES", domain: "freinage", excluded_by_default: false}
+          - {component_root: "EQUIPMENT", domain: "equipement", excluded_by_default: true}
+    expect:
+      rows:
+        - {passage_id: "C1:defaut_consequence", classification: "public", passage_text: "Brake seal may leak.\nLoss of braking.", excluded_by_default: false}
+        - {passage_id: "C1:reparation", classification: "apres_vente", passage_text: "Replace seal.", excluded_by_default: false}
+        - {passage_id: "C1:notes", classification: "interne", passage_text: "Internal ref.", excluded_by_default: false}
+        - {passage_id: "C2:defaut_consequence", classification: "public", passage_text: "Strap may tear.", excluded_by_default: true}

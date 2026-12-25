@@ -41,6 +41,13 @@ jobs:
         working-directory: dbt
         run: dbt build --target ci
 
+      - name: Knowledge base on the built database
+        env:
+          AKL_REQUIRE_KB: "1"
+        run: |
+          python -m pytest -q tests/test_kb_integration.py
+          python scripts/kb_search.py "brake fluid leak" --db "$AKL_DB_PATH"
+
       - name: Upload dbt artifacts
         if: always()
         uses: actions/upload-artifact@v5

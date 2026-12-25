@@ -11,7 +11,8 @@ Dépôt compagnon du livre *Mettre un RAG en production*. Le cas pratique porte 
 | Orchestration Airflow 3 (`orchestration/dags/`) | Fait, testé en CI (import et structure) |
 | CI GitHub Actions : pytest, sqlfluff, `dbt build` sur base jetable | Fait |
 | Référentiel métier : 41 racines NHTSA rattachées à 14 domaines (`semantic/glossary.yml`, `marts.dim_component_domain`) | Fait, testé |
-| Base de connaissances, filtre de droits, refus, garde-fous, routeur, évaluation | **À construire** |
+| Base de connaissances : passages classifiés (`marts.kb_passages`), index TF-IDF, filtre de droits avant classement (`akl/kb.py`) | Fait, testé |
+| Seuil de refus, garde-fous, routeur, génération, évaluation | **À construire** |
 
 La partie RAG n'existe pas encore dans ce dépôt. Les détails sont dans `docs/ARCHITECTURE.md`, et chaque étape est consignée, avec ses commandes et ses résultats, dans `docs/PROCESSUS_DONNEES.md`.
 
@@ -54,6 +55,17 @@ python -m pytest -q tests/test_glossary.py  # vérifie le référentiel et la co
 ```
 
 Si la NHTSA ajoute une racine de composant, le test dbt `assert_every_component_root_has_domain` fait échouer le build et la nomme : il faut alors la rattacher à un domaine.
+
+## Rechercher dans la base de connaissances
+
+```
+python scripts/kb_search.py "brake fluid leak" --role public -k 5
+python scripts/kb_search.py "air bag inflator" --role ingenierie --domain retenue
+```
+
+Rôles : `public` (passages publics), `apres_vente` (+ réparations), `ingenierie` (+ notes internes). Ces classifications sont simulées. Les équipements vendus séparément sont exclus par défaut ; `--include-excluded` les réintègre.
+
+L'index est reconstruit en mémoire à chaque lancement, à partir de `marts.kb_passages` : aucun fichier pickle n'est écrit.
 
 ## Tests
 
