@@ -1,0 +1,26 @@
+{
+  "version": "v1",
+  "frozen_on": "2026-12-26",
+  "split_seed": "42",
+  "hash_method": "SHA-256 du JSON canonique (clés triées, UTF-8), insensible aux fins de ligne",
+  "draft_hash": "725ce135d3234c41a34546a23d5f32fb3e6792c6325db12bca2fce28eeba5e1a",
+  "kb_passages_at_freeze": 32016,
+  "counts": {
+    "dev": {
+      "kb_apres_vente": 6,
+      "kb_interne": 2,
+      "kb_public": 13,
+      "sans_reponse": 6
+    },
+    "test": {
+      "kb_apres_vente": 7,
+      "kb_interne": 2,
+      "kb_public": 13,
+      "sans_reponse": 6
+    }
+  },
+  "files": {
+    "dev.yml": "b4ab715bf1859e025a5d29f0f765b6ad5db72e063dcf8146a7d9e4c4aed61ffe",
+    "test.yml": "e5fd3b359d0eb402d85b274004b578a13b39c9a7923fdc0b4cebc9da8b9a7b1b"
+  }
+}

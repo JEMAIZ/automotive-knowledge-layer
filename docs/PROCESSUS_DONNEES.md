@@ -532,7 +532,36 @@ dbt build : PASS=51 WARN=1 — assert_no_nhtsa_boilerplate_in_notes : Got 16 res
 
 **Troisième version de l'expression** : au lieu de décrire la phrase mot à mot, elle s'ancre sur l'invariant « vehicle safety hotline » et retire la phrase qui le contient, de son début à l'URL ou au point. Testée sur 35 variantes distinctes (dont les compléments à garder : Forest River, Nova Bus, Heartland, Braun01) : 0 écart. Leçon : face à du texte saisi à la main, décrire l'invariant plutôt que toutes les formes.
 
-**Statut** : encodage et année 9999 vérifiés sur le fichier réel. Notes : troisième mesure sur le fichier réel à faire.
+**Troisième mesure sur le fichier réel** (commit `2d9f689`) :
+
+```
+dbt build : PASS=52 WARN=0
+2. Passages mal encodés : 0 (campagnes : 0) sur 32016
+4. Notes : 1168 ; sans le texte standard : 1168 ; texte standard plus autre chose (plus de 220 caractères) : 0
+```
+
+Bilan des notes : 13 954 → 1 308 → 1 183 → 1 168 notes, toutes débarrassées de la phrase standard. Corpus final : 32 016 passages (15 424 + 15 424 + 1 168).
+
+**Statut** : Vérifié sur le fichier réel. Chantier clos.
+
+### 11.14 Gel du jeu d'évaluation
+
+**Outil** : `scripts/freeze_eval_set.py` (module `akl/eval_set.py`).
+
+1. Validation de structure : identifiants uniques, types connus, passage attendu renseigné.
+2. Validation contre la base réelle : chaque `expected_passage_id` existe dans `marts.kb_passages` après nettoyage ; pour chaque question sans réponse, la marque (et le modèle s'il est précisé) est absente de `marts.bridge_campaign_vehicle`.
+3. Répartition déterministe par type : tri par `md5(id:42)`, première moitié en développement, le reste en test. Résultat attendu : 27 questions en développement, 28 en test.
+4. Écriture de `eval/v1/dev.yml`, `eval/v1/test.yml` et `eval/v1/MANIFEST.json`.
+
+**Empreinte** : SHA-256 du contenu sérialisé en JSON canonique, et non des octets du fichier. Raison : sous Windows, git convertit les fins de ligne (avertissements « LF will be replaced by CRLF ») ; une empreinte sur les octets différerait entre le poste de l'auteur et la CI.
+
+**Protection** : le script refuse d'écraser un jeu gelé ; `tests/test_eval_set.py` échoue si un fichier gelé est modifié. Une correction crée `eval/v2/`.
+
+**Test négatif** : sur l'échantillon synthétique, qui ne contient aucune des campagnes réelles, le script refuse le gel et liste les passages absents.
+
+**Usage** : le jeu de développement sert à calibrer le seuil de refus et les réglages ; le jeu de test ne sert qu'à la mesure finale.
+
+**Statut** : outil vérifié sur l'échantillon. Gel sur le fichier réel à faire.
 
 ---
 
@@ -589,4 +618,6 @@ dbt build : PASS=51 WARN=1 — assert_no_nhtsa_boilerplate_in_notes : Got 16 res
 | 27 | 26/12/2026 | Expression régulière des notes corrigée (22 variantes) | dbt 52/52 sur l'échantillon | Vérifié (échantillon) |
 | 28 | 26/12/2026 | Notes sur le fichier réel après la seconde correction | 1 183 notes, 16 avec la phrase standard (fautes de saisie) ; CI #14 verte | Vérifié |
 | 29 | 26/12/2026 | Expression ancrée sur « vehicle safety hotline » (35 variantes) | 0 écart | Vérifié (cas connus) |
-| 30 | à faire | Notes sur le fichier réel après la troisième correction | — | Non vérifié |
+| 30 | 26/12/2026 | Notes sur le fichier réel après la troisième correction | 1 168 notes, 0 phrase standard ; dbt 52/52 | Vérifié |
+| 31 | 26/12/2026 | Outil de gel du jeu d'évaluation | 27 développement / 28 test ; refus du gel sur l'échantillon | Vérifié (échantillon) |
+| 32 | à faire | Gel `eval/v1` sur le fichier réel | — | Non vérifié |

@@ -67,6 +67,17 @@ Rôles : `public` (passages publics), `apres_vente` (+ réparations), `ingenieri
 
 L'index est reconstruit en mémoire à chaque lancement, à partir de `marts.kb_passages` : aucun fichier pickle n'est écrit.
 
+## Jeu d'évaluation
+
+`eval/questions_draft.yml` contient 55 questions validées (réponse publique, réponse après-vente, réponse dans les notes, sans réponse). Pour les geler :
+
+```
+python scripts/freeze_eval_set.py           # valide contre data/akl.duckdb, écrit eval/v1/
+python scripts/freeze_eval_set.py --check   # vérifie que les jeux gelés n'ont pas changé
+```
+
+`eval/v1/dev.yml` sert à calibrer ; `eval/v1/test.yml` ne sert qu'à la mesure finale. Un jeu gelé n'est jamais modifié : une correction crée `eval/v2/`.
+
 ## Tests
 
 ```

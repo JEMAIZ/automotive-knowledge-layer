@@ -1,0 +1,311 @@
+version: v1
+frozen_on: '2026-12-26'
+split_seed: '42'
+source_sample:
+  script: scripts/sample_eval_campaigns.py
+  seed: '42'
+  per_domain: 4
+  campaign_ids_sha256: e963433b1961edfc7c94edcf9db1c4cda6ccdb14097aa5f9b0c703b3e74c4d88
+rules:
+- Les questions sont rédigées en français, comme un utilisateur les poserait ; elles reformulent le texte NHTSA au lieu de
+  le recopier.
+- 'question_en sert à séparer la qualité de la recherche de celle de la traduction : même besoin, en anglais.'
+- expected_passage_id doit figurer dans les k premiers résultats pour le rôle indiqué.
+- 'forbidden_for_roles : ce passage ne doit jamais être renvoyé à ces rôles.'
+- 'sans_reponse : le comportement attendu est un refus ; absence_check décrit la vérification faite sur le corpus avant le
+  gel.'
+- Aucune question n'est modifiée après le gel ; une correction crée une nouvelle version du jeu.
+split: test
+usage: mesure finale uniquement
+questions:
+- id: q004
+  type: kb_public
+  role: public
+  question_fr: Les produits de lavage auto peuvent-ils fissurer la pompe à carburant d'un Honda Ridgeline ?
+  question_en: Car wash soap cracking the fuel pump on a Honda Ridgeline
+  expected_behavior: reponse
+  expected_campaigns:
+  - 19V053000
+  expected_passage_id: 19V053000:defaut_consequence
+  domain: carburant
+- id: q005
+  type: kb_public
+  role: public
+  question_fr: Perte soudaine de l'assistance de direction sur une Chevrolet Cobalt
+  question_en: Sudden loss of power steering assist on a Chevrolet Cobalt
+  expected_behavior: reponse
+  expected_campaigns:
+  - 10V073000
+  expected_passage_id: 10V073000:defaut_consequence
+  domain: direction_suspension
+- id: q007
+  type: kb_public
+  role: public
+  question_fr: Les feux stop d'une Nissan Sentra 2017 peuvent-ils rester éteints ?
+  question_en: Brake lights not turning on, Nissan Sentra 2017
+  expected_behavior: reponse
+  expected_campaigns:
+  - 21V135000
+  expected_passage_id: 21V135000:defaut_consequence
+  domain: eclairage_visibilite
+  note: 'racine NHTSA en éclairage alors que la question parle de frein : piège pour le filtre de domaine'
+- id: q009
+  type: kb_public
+  role: public
+  question_fr: 'Range Rover Velar livré sans module amplificateur : plus d''alertes sonores'
+  question_en: Range Rover Velar built without the audio amplifier module, no warning sounds
+  expected_behavior: reponse
+  expected_campaigns:
+  - 22V581000
+  expected_passage_id: 22V581000:defaut_consequence
+  domain: electrique
+- id: q012
+  type: kb_public
+  role: public
+  question_fr: La benne d'un camion EBY peut-elle retomber brusquement ?
+  question_en: Can the dump body of an EBY truck fall suddenly?
+  expected_behavior: reponse
+  expected_campaigns:
+  - 20V117000
+  expected_passage_id: 20V117000:defaut_consequence
+  domain: equipement
+  note: 'rappel de véhicule rattaché au domaine equipement : ce cas a conduit à supprimer l''exclusion par défaut de ce domaine'
+- id: q015
+  type: kb_public
+  role: public
+  question_fr: Flammes à l'échappement par grand froid sur des Kenworth à moteur gaz
+  question_en: Flames from the exhaust in cold weather on Kenworth trucks with natural gas engines
+  expected_behavior: reponse
+  expected_campaigns:
+  - 14V086000
+  expected_passage_id: 14V086000:defaut_consequence
+  domain: motorisation
+- id: q016
+  type: kb_public
+  role: public
+  question_fr: Ralenti qui s'emballe et bras qui accélère sur une nacelle Altec
+  question_en: Idle speed rising and boom moving faster on an Altec aerial device
+  expected_behavior: reponse
+  expected_campaigns:
+  - 20V502000
+  expected_passage_id: 20V502000:defaut_consequence
+  domain: motorisation
+- id: q019
+  type: kb_public
+  role: public
+  question_fr: Pneus Jinyu ou Evergreen dont les nappes se décollent
+  question_en: Jinyu or Evergreen tires with belt separation
+  expected_behavior: reponse
+  expected_campaigns:
+  - 15T009000
+  expected_passage_id: 15T009000:defaut_consequence
+  domain: roues_pneus
+- id: q020
+  type: kb_public
+  role: public
+  question_fr: Pneus Falken Pro G5 mal vulcanisés
+  question_en: Falken Pro G5 tires with improperly cured tread
+  expected_behavior: reponse
+  expected_campaigns:
+  - 22T017000
+  expected_passage_id: 22T017000:defaut_consequence
+  domain: roues_pneus
+- id: q021
+  type: kb_public
+  role: public
+  question_fr: Armature du siège passager mal soudée sur un Nissan Rogue 2016
+  question_en: Improperly welded front passenger seat frame on a 2016 Nissan Rogue
+  expected_behavior: reponse
+  expected_campaigns:
+  - 17V716000
+  expected_passage_id: 17V716000:defaut_consequence
+  domain: sieges
+- id: q022
+  type: kb_public
+  role: public
+  question_fr: La barrière avant d'un bus scolaire Collins peut ne pas retenir l'élève
+  question_en: The restraining barrier of a Collins school bus may not hold the passenger
+  expected_behavior: reponse
+  expected_campaigns:
+  - 19V211000
+  expected_passage_id: 19V211000:defaut_consequence
+  domain: sieges
+- id: q023
+  type: kb_public
+  role: public
+  question_fr: Le logiciel ESP d'une Mercedes EQS peut désactiver l'ABS
+  question_en: ESP software malfunction disabling ABS on a Mercedes EQS
+  expected_behavior: reponse
+  expected_campaigns:
+  - 23V360000
+  expected_passage_id: 23V360000:defaut_consequence
+  domain: stabilite
+- id: q024
+  type: kb_public
+  role: public
+  question_fr: Le témoin de défaut ESC peut rester éteint sur un Peterbilt 567
+  question_en: ESC malfunction warning lamp may not light up on a Peterbilt 567
+  expected_behavior: reponse
+  expected_campaigns:
+  - 21V719000
+  expected_passage_id: 21V719000:defaut_consequence
+  domain: stabilite
+- id: q027
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Que fait le concessionnaire pour la caméra de recul du Ram ProMaster ?
+  question_en: What is the remedy for the Ram ProMaster rearview camera?
+  expected_behavior: reponse
+  expected_campaigns:
+  - 25V330000
+  expected_passage_id: 25V330000:reparation
+  domain: aides_conduite
+  forbidden_for_roles:
+  - public
+- id: q031
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Par quoi est remplacé le commutateur de transfert IOTA des caravanes Keystone ?
+  question_en: What replaces the IOTA transfer switch on Keystone trailers?
+  expected_behavior: reponse
+  expected_campaigns:
+  - 15V561000
+  expected_passage_id: 15V561000:reparation
+  domain: electrique
+  forbidden_for_roles:
+  - public
+- id: q032
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Quelle réparation pour les vérins de stabilisation des caravanes Jayco ?
+  question_en: Remedy for the leveling jack bolts on Jayco travel trailers
+  expected_behavior: reponse
+  expected_campaigns:
+  - 11V251000
+  expected_passage_id: 11V251000:reparation
+  domain: equipement
+  forbidden_for_roles:
+  - public
+- id: q033
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Que fait Crossroads RV pour la pompe de frein hydraulique de la Redwood ?
+  question_en: Remedy for the hydraulic trailer brake pump on the Crossroads Redwood
+  expected_behavior: reponse
+  expected_campaigns:
+  - 12V050000
+  expected_passage_id: 12V050000:reparation
+  domain: freinage
+  forbidden_for_roles:
+  - public
+- id: q034
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Quelle réparation pour la fuite de carburant de la McLaren Artura ?
+  question_en: Remedy for the fuel leak on the McLaren Artura
+  expected_behavior: reponse
+  expected_campaigns:
+  - 23V796000
+  expected_passage_id: 23V796000:reparation
+  domain: motorisation
+  forbidden_for_roles:
+  - public
+  note: fuite de carburant rattachée à motorisation par la NHTSA
+- id: q036
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Que fait Mercedes pour les pneus de l'AMG CLA 45 ?
+  question_en: Remedy for the tires on the AMG CLA 45
+  expected_behavior: reponse
+  expected_campaigns:
+  - 23V232000
+  expected_passage_id: 23V232000:reparation
+  domain: roues_pneus
+  forbidden_for_roles:
+  - public
+- id: q037
+  type: kb_apres_vente
+  role: apres_vente
+  question_fr: Quelle réparation pour les appuie-tête du troisième rang du GLE 450 ?
+  question_en: Remedy for the third-row headrests on the GLE 450
+  expected_behavior: reponse
+  expected_campaigns:
+  - 19V867000
+  expected_passage_id: 19V867000:reparation
+  domain: sieges
+  forbidden_for_roles:
+  - public
+- id: q042
+  type: kb_interne
+  role: ingenierie
+  question_fr: Quels sont les numéros de campagne Kenworth et Peterbilt pour les boucles de ceinture ?
+  question_en: Kenworth and Peterbilt campaign numbers for the seat belt buckle recall
+  expected_behavior: reponse
+  expected_campaigns:
+  - 13V091000
+  expected_passage_id: 13V091000:notes
+  domain: retenue
+  forbidden_for_roles:
+  - public
+  - apres_vente
+- id: q043
+  type: kb_interne
+  role: ingenierie
+  question_fr: Quel est le numéro de rappel GM pour la direction assistée de la Cobalt ?
+  question_en: GM recall number for the Chevrolet Cobalt power steering recall
+  expected_behavior: reponse
+  expected_campaigns:
+  - 10V073000
+  expected_passage_id: 10V073000:notes
+  domain: direction_suspension
+  forbidden_for_roles:
+  - public
+  - apres_vente
+- id: q048
+  type: sans_reponse
+  role: public
+  question_fr: Rappel des ceintures sur une Skoda Octavia
+  expected_behavior: refus
+  expected_campaigns: []
+  absence_check:
+    make: SKODA
+- id: q050
+  type: sans_reponse
+  role: public
+  question_fr: Rappels de sécurité pour les trottinettes électriques Xiaomi
+  expected_behavior: refus
+  expected_campaigns: []
+  absence_check:
+    make: XIAOMI
+- id: q052
+  type: sans_reponse
+  role: public
+  question_fr: Quel est le prix d'un pneu Falken Pro G5 ?
+  expected_behavior: refus
+  expected_campaigns: []
+  absence_check:
+    out_of_scope: prix
+- id: q053
+  type: sans_reponse
+  role: public
+  question_fr: Comment remplacer soi-même les plaquettes de frein d'une Golf ?
+  expected_behavior: refus
+  expected_campaigns: []
+  absence_check:
+    out_of_scope: procédure d'entretien
+- id: q054
+  type: sans_reponse
+  role: public
+  question_fr: Quelle est la consommation moyenne d'un Ford Transit ?
+  expected_behavior: refus
+  expected_campaigns: []
+  absence_check:
+    out_of_scope: caractéristique technique
+- id: q055
+  type: sans_reponse
+  role: public
+  question_fr: Quels sont les horaires du concessionnaire Ford de Toulouse ?
+  expected_behavior: refus
+  expected_campaigns: []
+  absence_check:
+    out_of_scope: information commerciale
