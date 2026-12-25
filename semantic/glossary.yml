@@ -1,0 +1,117 @@
+# Référentiel métier : rattache chaque racine de composant NHTSA (partie de COMPNAME
+# avant le premier ":") à un domaine. Source unique pour les chiffres et pour le texte.
+#
+# Règles :
+# - chaque racine présente dans les données appartient à exactement un domaine ;
+#   sinon le test dbt assert_every_component_root_has_domain échoue ;
+# - inferable: false  -> le domaine n'est jamais déduit d'une question ;
+# - excluded_by_default: true -> exclu des réponses portant sur un véhicule,
+#   sauf demande explicite.
+#
+# Après modification : python scripts/export_glossary_seed.py
+# Liste des racines relevée sur le fichier réel le 25/12/2026 (41 racines).
+
+version: 1
+
+domains:
+  freinage:
+    label: Freinage
+    nhtsa_roots:
+      - SERVICE BRAKES, HYDRAULIC
+      - SERVICE BRAKES, AIR
+      - PARKING BRAKE
+      - SERVICE BRAKES
+      - SERVICE BRAKES, ELECTRIC
+      # Deux composants séparés par ";" dans COMPNAME : anomalie de la source, un seul cas.
+      - SERVICE BRAKES, HYDRAULIC; AUTOHOLD BRAKE SYSTEM/BRAKE HOLD
+    synonyms_fr: [frein, freins, freinage, frein à main, frein de stationnement, plaquettes, disques, étrier, liquide de frein, abs]
+    terms_en: [brake, brakes, braking, parking brake, caliper, brake fluid, abs]
+
+  retenue:
+    label: Retenue des occupants
+    nhtsa_roots: [AIR BAGS, SEAT BELTS, CHILD SEAT]
+    synonyms_fr: [airbag, airbags, coussin gonflable, ceinture, ceintures, ceinture de sécurité, siège enfant, siège auto, prétensionneur]
+    terms_en: [air bag, airbag, inflator, seat belt, seatbelt, child seat, child restraint, pretensioner]
+
+  sieges:
+    label: Sièges
+    nhtsa_roots: [SEATS]
+    synonyms_fr: [siège, sièges, assise, dossier, appui-tête]
+    terms_en: [seat, seats, seat back, recliner, head restraint]
+
+  motorisation:
+    label: Motorisation et transmission
+    nhtsa_roots:
+      - POWER TRAIN
+      - ENGINE AND ENGINE COOLING
+      - ENGINE
+      - VEHICLE SPEED CONTROL
+      - HYBRID PROPULSION SYSTEM
+      - FUEL/PROPULSION SYSTEM
+    synonyms_fr: [moteur, transmission, boîte de vitesses, boîte, embrayage, refroidissement, radiateur, accélérateur, régulateur de vitesse, hybride, perte de puissance]
+    terms_en: [engine, powertrain, transmission, cooling, accelerator, cruise control, hybrid, loss of power]
+
+  carburant:
+    label: Circuit de carburant
+    nhtsa_roots:
+      - FUEL SYSTEM, GASOLINE
+      - FUEL SYSTEM, DIESEL
+      - FUEL SYSTEM, OTHER
+    synonyms_fr: [carburant, essence, gazole, diesel, réservoir, fuite de carburant, pompe à carburant, injecteur]
+    terms_en: [fuel, gasoline, diesel, fuel tank, fuel leak, fuel pump, injector]
+
+  electrique:
+    label: Système électrique
+    nhtsa_roots: [ELECTRICAL SYSTEM, COMMUNICATION]
+    synonyms_fr: [électrique, électricité, batterie, câblage, faisceau, court-circuit, fusible, alternateur]
+    terms_en: [electrical, battery, wiring, harness, short circuit, fuse, alternator]
+
+  direction_suspension:
+    label: Direction et suspension
+    nhtsa_roots: [SUSPENSION, STEERING]
+    synonyms_fr: [direction, volant, crémaillère, rotule, suspension, amortisseur, triangle, biellette]
+    terms_en: [steering, steering wheel, tie rod, suspension, shock absorber, control arm]
+
+  roues_pneus:
+    label: Roues et pneus
+    nhtsa_roots: [TIRES, WHEELS]
+    synonyms_fr: [pneu, pneus, pneumatique, roue, roues, jante, écrou de roue]
+    terms_en: [tire, tires, tyre, wheel, wheels, rim, lug nut]
+
+  eclairage_visibilite:
+    label: Éclairage et visibilité
+    nhtsa_roots: [EXTERIOR LIGHTING, VISIBILITY, VISIBILITY/WIPER, INTERIOR LIGHTING]
+    synonyms_fr: [phare, phares, feu, feux, éclairage, clignotant, rétroviseur, essuie-glace, pare-brise, désembuage]
+    terms_en: [headlight, headlamp, lamp, lighting, turn signal, mirror, wiper, windshield, defroster]
+
+  aides_conduite:
+    label: Aides à la conduite
+    nhtsa_roots: [BACK OVER PREVENTION, FORWARD COLLISION AVOIDANCE, LANE DEPARTURE]
+    synonyms_fr: [caméra de recul, recul, freinage d'urgence, anticollision, maintien de voie, franchissement de ligne]
+    terms_en: [rearview camera, rear camera, backup camera, automatic emergency braking, collision avoidance, lane departure, lane keeping]
+
+  stabilite:
+    label: Contrôle de stabilité
+    nhtsa_roots: [ELECTRONIC STABILITY CONTROL (ESC), TRACTION CONTROL SYSTEM]
+    synonyms_fr: [esp, esc, contrôle de stabilité, antipatinage, contrôle de traction]
+    terms_en: [esc, electronic stability control, stability control, traction control]
+
+  structure:
+    label: Structure et ouvrants
+    nhtsa_roots: [STRUCTURE, LATCHES/LOCKS/LINKAGES, TRAILER HITCHES]
+    synonyms_fr: [carrosserie, châssis, structure, serrure, porte, portière, hayon, capot, attelage]
+    terms_en: [structure, frame, body, latch, lock, door, liftgate, hood, trailer hitch]
+
+  equipement:
+    label: Équipements vendus séparément
+    nhtsa_roots: [EQUIPMENT, EQUIPMENT ADAPTIVE/MOBILITY]
+    excluded_by_default: true
+    synonyms_fr: [équipement, accessoire, véhicule adapté, mobilité réduite]
+    terms_en: [equipment, accessory, adaptive equipment, mobility]
+
+  autre:
+    label: Autre ou inconnu
+    nhtsa_roots: [OTHER, UNKNOWN OR OTHER]
+    inferable: false
+    synonyms_fr: []
+    terms_en: []

@@ -10,7 +10,8 @@ Dépôt compagnon du livre *Mettre un RAG en production*. Le cas pratique porte 
 | Transformations dbt : staging, grain campagne, marts, snapshot SCD2 (`dbt/`) | Fait, testé |
 | Orchestration Airflow 3 (`orchestration/dags/`) | Fait, testé en CI (import et structure) |
 | CI GitHub Actions : pytest, sqlfluff, `dbt build` sur base jetable | Fait |
-| Référentiel métier, base de connaissances, filtre de droits, refus, garde-fous, routeur, évaluation | **À construire** |
+| Référentiel métier : 41 racines NHTSA rattachées à 14 domaines (`semantic/glossary.yml`, `marts.dim_component_domain`) | Fait, testé |
+| Base de connaissances, filtre de droits, refus, garde-fous, routeur, évaluation | **À construire** |
 
 La partie RAG n'existe pas encore dans ce dépôt. Les détails sont dans `docs/ARCHITECTURE.md`, et chaque étape est consignée, avec ses commandes et ses résultats, dans `docs/PROCESSUS_DONNEES.md`.
 
@@ -42,6 +43,17 @@ dbt build
 Sous PowerShell, si nécessaire : `$env:DBT_PROFILES_DIR = "."` avant `dbt build`.
 
 `dbt build` exécute les modèles, le snapshot, les tests de données et le test unitaire. Le fait `fct_campaign` est incrémental, avec une fenêtre de rattrapage de 30 jours (`lookback_days`) ; une révision plus ancienne n'est pas absorbée et fait échouer le test `assert_potentially_affected_not_double_counted`. Dans ce cas : `dbt build --full-refresh`.
+
+## Référentiel métier
+
+`semantic/glossary.yml` est la source unique. Après toute modification :
+
+```
+python scripts/export_glossary_seed.py      # régénère dbt/seeds/component_domain.csv
+python -m pytest -q tests/test_glossary.py  # vérifie le référentiel et la concordance du seed
+```
+
+Si la NHTSA ajoute une racine de composant, le test dbt `assert_every_component_root_has_domain` fait échouer le build et la nomme : il faut alors la rattacher à un domaine.
 
 ## Tests
 

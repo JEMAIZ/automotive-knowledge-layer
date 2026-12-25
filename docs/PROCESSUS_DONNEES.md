@@ -326,6 +326,41 @@ Done. PASS=31 WARN=0 ERROR=0 SKIP=0 TOTAL=31
 
 **Statut** : Vérifié sur le fichier réel.
 
+### 11.11 Référentiel métier (25/12/2026)
+
+**Liste des racines sur le fichier réel** :
+
+```powershell
+python -c "import duckdb; con=duckdb.connect('data/akl.duckdb', read_only=True); [print(r) for r in con.execute('select component_root, count(distinct campaign_id) n from marts.bridge_campaign_component group by 1 order by 2 desc').fetchall()]"
+```
+
+Résultat : 41 racines. Les plus fréquentes : `EQUIPMENT` (2 945 campagnes), `ELECTRICAL SYSTEM` (2 169), `STRUCTURE` (1 044), `AIR BAGS` (925). Une campagne peut toucher plusieurs racines : les nombres ne s'additionnent pas.
+
+**Décisions validées par l'auteur** :
+
+1. 14 domaines, chaque racine dans un seul domaine.
+2. `equipement` reste un domaine, exclu par défaut des réponses sur un véhicule.
+3. `VEHICLE SPEED CONTROL` en `motorisation`, `BACK OVER PREVENTION` en `aides_conduite`, `COMMUNICATION` en `electrique`, `SEATS` séparé de `retenue`.
+4. La racine `SERVICE BRAKES, HYDRAULIC; AUTOHOLD…` (séparateur `;` dans la source) est rattachée au freinage, sans modifier le staging.
+
+**Incidents pendant la construction** :
+
+- YAML : dans une liste entre crochets, `FUEL SYSTEM, GASOLINE` était coupé en deux à la virgule. Corrigé en liste sur plusieurs lignes ; le chargeur refuse désormais une racine rattachée deux fois, et un test vérifie la présence de `FUEL SYSTEM, GASOLINE`.
+- Test négatif : un premier essai de suppression d'une racine dans le seed n'a rien supprimé, car le CSV met entre guillemets les valeurs qui contiennent une virgule. Le test dbt passait donc pour une mauvaise raison. Refait avec le bon motif.
+
+**Contrôles** :
+
+| Contrôle | Résultat |
+|---|---|
+| Racines du référentiel comparées aux 41 racines réelles | aucune manquante, aucune en trop |
+| `python -m pytest -q tests` | 12 réussis, 1 ignoré (DAG sans Airflow) |
+| `sqlfluff lint models tests` | aucune erreur |
+| `dbt build --target ci` sur l'échantillon | 42/42 |
+| Racine `SERVICE BRAKES, HYDRAULIC` retirée du seed | `assert_every_component_root_has_domain` : FAIL 1 ; `test_seed_is_in_sync_with_glossary` : échec |
+| Seed restauré | 42/42 |
+
+**Statut** : Vérifié sur l'échantillon et contre la liste réelle des racines. Le `dbt build` sur le fichier réel avec le référentiel reste à lancer.
+
 ---
 
 ## 12. Points ouverts
@@ -340,6 +375,7 @@ Done. PASS=31 WARN=0 ERROR=0 SKIP=0 TOTAL=31
 8. **dbt sur le fichier réel** : 31/31 et 15 424 campagnes après `--full-refresh` (section 11.10) (résolu).
 9. **Fraîcheur** : elle porte sur `_loaded_at`, pas sur la date de publication NHTSA.
 10. **CI** : run 51779992834 sur `331e7a4` réussi, 1 min 13 s, un artefact publié (résolu).
+11. **Référentiel sur le fichier réel** : lancer `dbt build --vars "{min_source_rows: 240000}"` et vérifier que `assert_every_component_root_has_domain` passe et que `marts.dim_component_domain` compte 41 lignes.
 
 ---
 
@@ -363,3 +399,5 @@ Done. PASS=31 WARN=0 ERROR=0 SKIP=0 TOTAL=31
 | 13 | 25/12/2026 | `dbt build` sur le fichier réel | échec de `fct_campaign` (schéma antérieur en base, `on_schema_change='fail'`) | Vérifié |
 | 14 | 25/12/2026 | `dbt build --full-refresh` sur le fichier réel | 31/31 ; 15 424 campagnes distinctes ; 0 sans constructeur ni horodatage | Vérifié |
 | 15 | 25/12/2026 | CI GitHub Actions sur `331e7a4` | succès, 1 min 13 s | Vérifié |
+| 16 | 25/12/2026 | Référentiel métier : 14 domaines, 41 racines | concordance exacte avec les racines réelles ; dbt 42/42 sur l'échantillon ; test négatif conforme | Vérifié (échantillon) |
+| 17 | à faire | `dbt build` sur le fichier réel avec le référentiel | — | Non vérifié |

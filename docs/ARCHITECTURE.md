@@ -30,9 +30,11 @@ L'ancienne chaîne de transformation en SQL brut (`sql/`, `akl/transform.py`) a 
    ├──► marts.bridge_campaign_vehicle / bridge_campaign_component
    └──► snapshots.snap_campaign     SCD2
    │
+ semantic/glossary.yml ──► reference.component_domain (seed) ──► marts.dim_component_domain
+   │
    │  B. couche RAG (à construire) — déclenchée par l'Asset akl_fct_campaign
    ▼
- référentiel → passages → index → filtre de droits → refus → routeur → évaluation
+ passages → index → filtre de droits → refus → routeur → évaluation
 
  A3. Airflow : ingest → dbt staging → dbt marts + snapshot (publie l'Asset) → dbt docs
  A4. CI : pytest, sqlfluff, dbt build sur l'échantillon, import du DAG
@@ -112,10 +114,33 @@ SCD2 sur `int_campaign_state`, stratégie `check` sur `potentially_affected`, `r
 |---|---|
 | `assert_potentially_affected_not_double_counted` | écart entre le fait et la valeur dédoublonnée du staging : double comptage, ou révision tardive non absorbée |
 | `assert_every_campaign_has_vehicle` | campagne du fait sans véhicule lié |
+| `assert_every_component_root_has_domain` | racine de composant absente du référentiel métier |
 | `non_negative` (générique) | valeur strictement négative |
 | `row_count_at_least` (générique) | source vide ou tronquée, que les autres tests laisseraient passer |
 
-Résultat sur l'échantillon synthétique, en CI : 31 nœuds exécutés, tous réussis.
+Résultat sur l'échantillon synthétique : 42 nœuds exécutés, tous réussis (25/12/2026, avec le référentiel).
+
+## A2 bis. Référentiel métier : `semantic/glossary.yml`, `akl/glossary.py`
+
+**Statut** : Fait.
+
+| | |
+|---|---|
+| Entrée | `semantic/glossary.yml` : 14 domaines, chacun avec un libellé, ses racines NHTSA, un vocabulaire français (`synonyms_fr`) et anglais (`terms_en`) |
+| Sortie | Seed `reference.component_domain` (une ligne par racine), puis table `marts.dim_component_domain` |
+| Effet de bord | `scripts/export_glossary_seed.py` réécrit `dbt/seeds/component_domain.csv` |
+| Erreur | `GlossaryError` si une racine est rattachée à deux domaines, n'est pas en majuscules, ou si un domaine n'a pas de racine |
+
+Drapeaux :
+
+- `excluded_by_default` : vrai pour `equipement` (équipements vendus séparément). Ce domaine sera exclu des réponses sur un véhicule, sauf demande explicite.
+- `inferable` : faux pour `autre`. Ce domaine n'est jamais déduit d'une question.
+
+Le YAML est la source ; le seed CSV en est dérivé, parce que dbt ne lit pas de YAML arbitraire. `tests/test_glossary.py` échoue si le seed n'est plus à jour.
+
+Couverture : les 41 racines du référentiel correspondent exactement aux 41 racines observées sur le fichier réel le 25/12/2026. Le test `assert_every_component_root_has_domain` garde cette propriété dans le temps.
+
+Anomalie de la source : une racine (`SERVICE BRAKES, HYDRAULIC; AUTOHOLD BRAKE SYSTEM/BRAKE HOLD`, une campagne) réunit deux composants séparés par `;` au lieu de `:`. Elle est rattachée explicitement au freinage ; le staging n'est pas modifié pour un seul cas.
 
 ## A3. Orchestration : `orchestration/dags/akl_dbt_pipeline.py`
 
@@ -127,7 +152,7 @@ DAG `akl_nhtsa_recalls`, quotidien, sans rattrapage, `max_active_runs=1` et `max
 |---|---|---|
 | `ingest_raw_recalls` | `python scripts/run_ingest.py <source_file>` | chargement brut |
 | `dbt_build_staging` | `dbt build --select path:models/staging --indirect-selection cautious` | s'arrête avant les marts si la source est cassée |
-| `dbt_build_marts_and_snapshots` | `dbt build --select path:models/intermediate path:models/marts path:snapshots` (+ `--full-refresh` si le paramètre est activé) | fait, dimensions, snapshot ; publie l'Asset `akl_fct_campaign` |
+| `dbt_build_marts_and_snapshots` | `dbt build --select path:seeds path:models/intermediate path:models/marts path:snapshots` (+ `--full-refresh` si le paramètre est activé) | fait, dimensions, snapshot ; publie l'Asset `akl_fct_campaign` |
 | `dbt_docs_generate` | `dbt docs generate` | documentation |
 
 dbt n'est pas installé dans l'environnement Airflow : le DAG appelle le binaire désigné par `AKL_DBT_BIN`.
@@ -157,7 +182,6 @@ Le code de l'ancien dépôt (`main` b38bee5, `banc-v2` a54b0f3) a été supprim�
 
 | # | Composant | Entrée | Sortie | Règle de conception |
 |---|---|---|---|---|
-| B1 | Référentiel métier (`semantic/glossary.yml` + dimension de domaine) | racines de composants NHTSA | domaine métier par composant, vocabulaire FR et EN | une seule source pour les chiffres et pour le texte |
 | B2 | Couche sémantique (indicateurs) | indicateur, dimensions, filtres | SQL paramétré et résultats | aucune requête écrite à la main par l'appelant |
 | B3 | Découpage en passages | `fct_campaign` | passages défaut + conséquence (`public`), réparation (`apres_vente`), notes (`interne`) | un passage ne mélange jamais deux classifications ; classifications simulées |
 | B4 | Index et recherche | passages | `(passage, score)` | filtre de droits appliqué **avant** le classement |

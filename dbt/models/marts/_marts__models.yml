@@ -78,3 +78,22 @@ models:
               arguments:
                 to: ref('fct_campaign')
                 field: campaign_id
+
+  - name: dim_component_domain
+    description: >
+      Référentiel métier : une ligne par racine de composant NHTSA, avec son domaine.
+      Dérivé de semantic/glossary.yml via le seed component_domain.
+    columns:
+      - name: component_root
+        data_tests:
+          - unique
+          - not_null
+      - name: domain
+        data_tests:
+          - not_null
+      - name: excluded_by_default
+        data_tests:
+          - not_null
+      - name: inferable
+        data_tests:
+          - not_null

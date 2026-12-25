@@ -1,0 +1,42 @@
+component_root,domain,domain_label,excluded_by_default,inferable
+AIR BAGS,retenue,Retenue des occupants,false,true
+BACK OVER PREVENTION,aides_conduite,Aides à la conduite,false,true
+CHILD SEAT,retenue,Retenue des occupants,false,true
+COMMUNICATION,electrique,Système électrique,false,true
+ELECTRICAL SYSTEM,electrique,Système électrique,false,true
+ELECTRONIC STABILITY CONTROL (ESC),stabilite,Contrôle de stabilité,false,true
+ENGINE,motorisation,Motorisation et transmission,false,true
+ENGINE AND ENGINE COOLING,motorisation,Motorisation et transmission,false,true
+EQUIPMENT,equipement,Équipements vendus séparément,true,true
+EQUIPMENT ADAPTIVE/MOBILITY,equipement,Équipements vendus séparément,true,true
+EXTERIOR LIGHTING,eclairage_visibilite,Éclairage et visibilité,false,true
+FORWARD COLLISION AVOIDANCE,aides_conduite,Aides à la conduite,false,true
+"FUEL SYSTEM, DIESEL",carburant,Circuit de carburant,false,true
+"FUEL SYSTEM, GASOLINE",carburant,Circuit de carburant,false,true
+"FUEL SYSTEM, OTHER",carburant,Circuit de carburant,false,true
+FUEL/PROPULSION SYSTEM,motorisation,Motorisation et transmission,false,true
+HYBRID PROPULSION SYSTEM,motorisation,Motorisation et transmission,false,true
+INTERIOR LIGHTING,eclairage_visibilite,Éclairage et visibilité,false,true
+LANE DEPARTURE,aides_conduite,Aides à la conduite,false,true
+LATCHES/LOCKS/LINKAGES,structure,Structure et ouvrants,false,true
+OTHER,autre,Autre ou inconnu,false,false
+PARKING BRAKE,freinage,Freinage,false,true
+POWER TRAIN,motorisation,Motorisation et transmission,false,true
+SEAT BELTS,retenue,Retenue des occupants,false,true
+SEATS,sieges,Sièges,false,true
+SERVICE BRAKES,freinage,Freinage,false,true
+"SERVICE BRAKES, AIR",freinage,Freinage,false,true
+"SERVICE BRAKES, ELECTRIC",freinage,Freinage,false,true
+"SERVICE BRAKES, HYDRAULIC",freinage,Freinage,false,true
+"SERVICE BRAKES, HYDRAULIC; AUTOHOLD BRAKE SYSTEM/BRAKE HOLD",freinage,Freinage,false,true
+STEERING,direction_suspension,Direction et suspension,false,true
+STRUCTURE,structure,Structure et ouvrants,false,true
+SUSPENSION,direction_suspension,Direction et suspension,false,true
+TIRES,roues_pneus,Roues et pneus,false,true
+TRACTION CONTROL SYSTEM,stabilite,Contrôle de stabilité,false,true
+TRAILER HITCHES,structure,Structure et ouvrants,false,true
+UNKNOWN OR OTHER,autre,Autre ou inconnu,false,false
+VEHICLE SPEED CONTROL,motorisation,Motorisation et transmission,false,true
+VISIBILITY,eclairage_visibilite,Éclairage et visibilité,false,true
+VISIBILITY/WIPER,eclairage_visibilite,Éclairage et visibilité,false,true
+WHEELS,roues_pneus,Roues et pneus,false,true

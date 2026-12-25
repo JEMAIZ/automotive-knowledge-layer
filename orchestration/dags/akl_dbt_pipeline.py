@@ -65,7 +65,7 @@ def akl_nhtsa_recalls():
 
     dbt_downstream = BashOperator(
         task_id="dbt_build_marts_and_snapshots",
-        bash_command=f"{DBT_BIN} build --select path:models/intermediate path:models/marts path:snapshots {FULL_REFRESH}",
+        bash_command=f"{DBT_BIN} build --select path:seeds path:models/intermediate path:models/marts path:snapshots {FULL_REFRESH}",
         cwd=str(DBT_DIR),
         env=DBT_ENV,
         append_env=True,

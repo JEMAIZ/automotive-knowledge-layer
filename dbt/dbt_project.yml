@@ -7,6 +7,7 @@ model-paths : ["models"]
 snapshot-paths : ["snapshots"]  
 test-paths : ["tests"]
 macro-paths : ["macros"]
+seed-paths : ["seeds"]
 target-path : target
 clean-targets : ["target", "dbt_packages"]
 
@@ -24,6 +25,17 @@ models:
     marts:
       +schema : marts
       +materialized : table
+
+seeds:
+  akl:
+    +schema: reference
+    component_domain:
+      +column_types:
+        component_root: varchar
+        domain: varchar
+        domain_label: varchar
+        excluded_by_default: boolean
+        inferable: boolean
 
 flags :
   send_anonymous_usage_stats : false

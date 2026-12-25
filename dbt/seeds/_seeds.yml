@@ -1,0 +1,15 @@
+version: 2
+
+seeds:
+  - name: component_domain
+    description: >
+      Généré par scripts/export_glossary_seed.py à partir de semantic/glossary.yml.
+      Ne pas modifier à la main : tests/test_glossary.py vérifie la concordance.
+    columns:
+      - name: component_root
+        data_tests:
+          - unique
+          - not_null
+      - name: domain
+        data_tests:
+          - not_null
