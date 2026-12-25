@@ -15,7 +15,8 @@ def test_glossary_loads_and_covers_known_roots():
 
 def test_domain_flags():
     domains = load()
-    assert domains["equipement"].excluded_by_default is True
+    # Plus aucune exclusion par défaut : EQUIPMENT couvre aussi des pièces montées sur des véhicules.
+    assert not any(d.excluded_by_default for d in domains.values())
     assert domains["autre"].inferable is False
     assert all(d.inferable for k, d in domains.items() if k != "autre")
 

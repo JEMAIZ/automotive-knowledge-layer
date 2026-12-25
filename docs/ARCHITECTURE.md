@@ -55,12 +55,13 @@ Tout est stocké dans un seul fichier DuckDB (`data/akl.duckdb`, ou `data/ci.duc
 
 | | |
 |---|---|
-| Entrée | Fichier texte tabulé sans en-tête, encodage supposé cp1252 |
+| Entrée | Fichier texte tabulé sans en-tête, mélange d'UTF-8 et de cp1252 |
 | Sortie | Table `raw.recalls` : les 29 colonnes de `RCL.txt` en `VARCHAR`, plus `_loaded_at` (horodatage du chargement) et `_source_file` (nom du fichier) |
 | Effet de bord | Remplace `raw.recalls` à chaque chargement, dans une transaction |
 | Erreur | `ValueError` si une ligne n'a pas entre 23 et 29 colonnes ; la table précédente est alors conservée intacte |
 
-- `read_rows(path)` : lit ligne à ligne, ignore les lignes vides, complète chaque ligne à 29 colonnes, remplace les champs vides par `NULL`.
+- `decode_line(raw, stats)` : UTF-8 strict d'abord ; les caractères de contrôle C1 ainsi obtenus (cp1252 réencodé en UTF-8, affiché « Â’ ») sont relus en cp1252 ; si l'UTF-8 échoue, la ligne est lue en cp1252. `stats` compte les lignes `ascii`, `utf8`, `utf8_c1_repaired`, `cp1252`.
+- `read_rows(path, stats)` : lit le fichier en binaire, décode chaque ligne, ignore les lignes vides, complète chaque ligne à 29 colonnes, remplace les champs vides par `NULL`.
 - `load(path, db_path)` : crée `raw.recalls` et insère par lots de 10 000 lignes, le tout dans une transaction annulée en cas d'erreur.
 - `scripts/run_ingest.py <fichier> [--db chemin]` : point d'entrée appelé par Airflow et par la CI.
 
@@ -88,7 +89,7 @@ La macro `generate_schema_name` écrit dans des schémas sans préfixe (`staging
 |---|---|
 | Entrée | `source('nhtsa', 'recalls')` |
 | Sortie | Une ligne par ligne source ayant un numéro de campagne |
-| Transformations | `campno` → `campaign_id` ; marque et modèle en majuscules ; `model_year` entier (`NULL` si invalide) ; `component_root` = partie avant le premier `:` ; `potentially_affected` entier ; date de réception au format `AAAAMMJJ` ; `do_not_drive` et `park_outside` vrais si `YES` ou `Y` |
+| Transformations | `campno` → `campaign_id` ; marque et modèle en majuscules ; `model_year` entier (`NULL` si invalide ou égal à 9999, qui signifie « inconnue » selon `RCL.txt`) ; `component_root` = partie avant le premier `:` ; `potentially_affected` entier ; date de réception au format `AAAAMMJJ` ; `do_not_drive` et `park_outside` vrais si `YES` ou `Y` |
 
 Tests : `record_id` unique et non nul ; `campaign_id` non nul ; `recall_type` parmi V, E, T, C (avertissement) ; `potentially_affected` non négatif ; volume minimal (`row_count_at_least`, variable `min_source_rows`, défaut 10) ; un test unitaire du parsing sur trois lignes fabriquées.
 
@@ -137,7 +138,7 @@ Résultat sur l'échantillon synthétique : 51 nœuds exécutés, tous réussis 
 
 Drapeaux :
 
-- `excluded_by_default` : vrai pour `equipement` (équipements vendus séparément). Ce domaine sera exclu des réponses sur un véhicule, sauf demande explicite.
+- `excluded_by_default` : faux pour tous les domaines. Il était vrai pour `equipement` jusqu'au 25/12/2026 ; le tirage d'évaluation a montré que la NHTSA range sous `EQUIPMENT` des pièces montées sur des véhicules (bus, camping-cars, camions), que cette exclusion cachait à tort.
 - `inferable` : faux pour `autre`. Ce domaine n'est jamais déduit d'une question.
 
 Le YAML est la source ; le seed CSV en est dérivé, parce que dbt ne lit pas de YAML arbitraire. `tests/test_glossary.py` échoue si le seed n'est plus à jour.
@@ -163,7 +164,7 @@ Anomalie de la source : une racine (`SERVICE BRAKES, HYDRAULIC; AUTOHOLD BRAKE S
 | `reparation` | `apres_vente` | action corrective |
 | `notes` | `interne` | notes |
 
-Un passage ne mélange jamais deux classifications. Un champ vide ou blanc ne produit pas de passage. `excluded_by_default` est vrai quand tous les domaines de la campagne sont exclus par défaut (campagnes d'équipement seul). Les classifications sont **simulées** : toutes les données NHTSA sont publiques.
+Un passage ne mélange jamais deux classifications. Un champ vide ou blanc ne produit pas de passage. Dans les notes, la phrase standard de la NHTSA (« Owners may also contact the National Highway Traffic Safety Administration Vehicle Safety Hotline… », avec ses variantes) est retirée par expression régulière ; une note réduite à cette phrase ne produit pas de passage. `excluded_by_default` est vrai quand tous les domaines de la campagne sont exclus par défaut ; aucun domaine ne l'est depuis le 25/12/2026. Les classifications sont **simulées** : toutes les données NHTSA sont publiques.
 
 Tests : `passage_id` unique et non nul, types et classifications parmi les valeurs attendues, texte non nul, relation vers `fct_campaign`, test unitaire du découpage.
 
@@ -246,7 +247,7 @@ Aucune API ni interface n'est prévue à ce stade. Le point d'entrée sera une C
 
 1. **Fraîcheur** : elle porte sur la date du chargement. Un fichier NHTSA périmé, rechargé chaque jour, paraît frais.
 2. **Volume** : le seuil par défaut du test de volume (10 lignes) ne protège que la CI. En production, le passer en variable.
-3. **Encodage** : cp1252 supposé, remplacements non comptés.
+3. **Encodage** : décodage par ligne, UTF-8 puis cp1252 ; une ligne cp1252 qui serait aussi de l'UTF-8 valide serait mal lue (jugé improbable, contrôlé par `data_quality_report.py`).
 4. **Incrémental** : les révisions au-delà de 30 jours exigent un `--full-refresh`. Le test singulier les signale, il ne les corrige pas.
 5. **Un seul écrivain DuckDB** : pas de parallélisme entre tâches, et la future réindexation ne pourra pas écrire en même temps que dbt.
 6. **Classifications d'accès** : elles seront simulées. Le livre doit le rappeler partout où elles servent de démonstration.

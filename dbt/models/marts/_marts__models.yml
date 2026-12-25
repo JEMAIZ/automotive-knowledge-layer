@@ -133,24 +133,35 @@ unit_tests:
   - name: test_kb_passages_split
     description: >
       Trois champs remplis donnent trois passages ; un champ blanc n'en donne pas ;
-      défaut et conséquence restent ensemble ; une campagne d'équipement seul est exclue par défaut.
+      défaut et conséquence restent ensemble ; une campagne d'équipement seul est exclue par défaut ;
+      une note réduite à la phrase standard NHTSA ne produit pas de passage, une note mixte garde le reste.
     model: kb_passages
     given:
       - input: ref('fct_campaign')
         rows:
           - {campaign_id: "C1", defect_text: "Brake seal may leak.", consequence_text: "Loss of braking.", remedy_text: "Replace seal.", notes_text: "Internal ref."}
           - {campaign_id: "C2", defect_text: "Strap may tear.", consequence_text: null, remedy_text: "   ", notes_text: null}
+          - {campaign_id: "C3", defect_text: "Latch may break.", consequence_text: null, remedy_text: "Replace latch.", notes_text: "Owners may also contact the National Highway Traffic Safety Administration Vehicle Safety Hotline at 1-888-327-4236 (TTY 1-800-424-9153), or go to www.nhtsa.gov."}
+          - {campaign_id: "C4", defect_text: "Seal may leak.", consequence_text: null, remedy_text: "Replace seal.", notes_text: "GM'S RECALL NO. N100023.OWNERS MAY ALSO CONTACT THE NATIONAL HIGHWAY TRAFFIC SAFETY ADMINISTRATION'S VEHICLE SAFETY HOTLINE AT 1-888-327-4236 (TTY 1-800-424-9153), OR GO TO <A HREF=HTTP://WWW.SAFERCAR.GOV>HTTP://WWW.SAFERCAR.GOV</A> ."}
       - input: ref('bridge_campaign_component')
         rows:
           - {campaign_id: "C1", component_root: "SERVICE BRAKES"}
           - {campaign_id: "C2", component_root: "EQUIPMENT"}
+          - {campaign_id: "C3", component_root: "STRUCTURE"}
+          - {campaign_id: "C4", component_root: "SERVICE BRAKES"}
       - input: ref('dim_component_domain')
         rows:
           - {component_root: "SERVICE BRAKES", domain: "freinage", excluded_by_default: false}
           - {component_root: "EQUIPMENT", domain: "equipement", excluded_by_default: true}
+          - {component_root: "STRUCTURE", domain: "structure", excluded_by_default: false}
     expect:
       rows:
         - {passage_id: "C1:defaut_consequence", classification: "public", passage_text: "Brake seal may leak.\nLoss of braking.", excluded_by_default: false}
         - {passage_id: "C1:reparation", classification: "apres_vente", passage_text: "Replace seal.", excluded_by_default: false}
         - {passage_id: "C1:notes", classification: "interne", passage_text: "Internal ref.", excluded_by_default: false}
         - {passage_id: "C2:defaut_consequence", classification: "public", passage_text: "Strap may tear.", excluded_by_default: true}
+        - {passage_id: "C3:defaut_consequence", classification: "public", passage_text: "Latch may break.", excluded_by_default: false}
+        - {passage_id: "C3:reparation", classification: "apres_vente", passage_text: "Replace latch.", excluded_by_default: false}
+        - {passage_id: "C4:defaut_consequence", classification: "public", passage_text: "Seal may leak.", excluded_by_default: false}
+        - {passage_id: "C4:reparation", classification: "apres_vente", passage_text: "Replace seal.", excluded_by_default: false}
+        - {passage_id: "C4:notes", classification: "interne", passage_text: "GM'S RECALL NO. N100023.", excluded_by_default: false}

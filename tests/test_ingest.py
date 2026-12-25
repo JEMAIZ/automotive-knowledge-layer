@@ -3,7 +3,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from akl.ingest import COLUMNS, load, read_rows
+from akl.ingest import COLUMNS, decode_line, load, read_rows
 
 FIXTURE = Path(__file__).parent / "fixtures" / "FLAT_RCL_sample.txt"
 
@@ -64,3 +64,31 @@ def test_rows_are_traced(tmp_path):
     con.close()
     assert files == 1 and name == FIXTURE.name
     assert missing_ts == 0
+
+def test_decode_utf8_line():
+    raw = "Volvo Car\u2019s 5/8\u201d line".encode("utf-8")
+    stats = {}
+    assert decode_line(raw, stats) == "Volvo Car\u2019s 5/8\u201d line"
+    assert stats == {"utf8": 1}
+
+
+def test_decode_cp1252_line():
+    stats = {}
+    assert decode_line("caf\u00e9 d\u00e9faut".encode("cp1252"), stats) == "caf\u00e9 d\u00e9faut"
+    assert stats == {"cp1252": 1}
+
+
+def test_decode_repairs_c1_controls():
+    # « ADMINISTRATION’S » stocké comme cp1252 0x92 réencodé en UTF-8 (C2 92), affiché « Â’ ».
+    stats = {}
+    assert decode_line(b"ADMINISTRATION\xc2\x92S", stats) == "ADMINISTRATION\u2019S"
+    assert stats == {"utf8_c1_repaired": 1}
+
+
+def test_load_reports_decoding_stats(tmp_path):
+    src = tmp_path / "mixed.txt"
+    base = "\t".join(["x"] * 29)
+    src.write_bytes((base + "\n").encode() + base.replace("x", "caf\u00e9", 1).encode("cp1252") + b"\n")
+    stats = {}
+    assert load(src, db_path=tmp_path / "t.duckdb", stats=stats) == 2
+    assert stats == {"ascii": 1, "cp1252": 1}

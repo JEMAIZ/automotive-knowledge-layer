@@ -5,8 +5,8 @@
 # - chaque racine présente dans les données appartient à exactement un domaine ;
 #   sinon le test dbt assert_every_component_root_has_domain échoue ;
 # - inferable: false  -> le domaine n'est jamais déduit d'une question ;
-# - excluded_by_default: true -> exclu des réponses portant sur un véhicule,
-#   sauf demande explicite.
+# - excluded_by_default: true -> exclu des réponses par défaut, sauf demande explicite
+#   (mécanisme conservé, aucun domaine ne l'utilise au 25/12/2026).
 #
 # Après modification : python scripts/export_glossary_seed.py
 # Liste des racines relevée sur le fichier réel le 25/12/2026 (41 racines).
@@ -103,9 +103,11 @@ domains:
     terms_en: [structure, frame, body, latch, lock, door, liftgate, hood, trailer hitch]
 
   equipement:
-    label: Équipements vendus séparément
+    label: Équipements
     nhtsa_roots: [EQUIPMENT, EQUIPMENT ADAPTIVE/MOBILITY]
-    excluded_by_default: true
+    # Pas d'exclusion par défaut : sur le fichier réel, la NHTSA range sous EQUIPMENT des pièces
+    # montées sur des véhicules (bus, camping-cars, camions). Constaté le 25/12/2026 sur le tirage
+    # d'évaluation : les 4 campagnes tirées sont des rappels de véhicules.
     synonyms_fr: [équipement, accessoire, véhicule adapté, mobilité réduite]
     terms_en: [equipment, accessory, adaptive equipment, mobility]
 

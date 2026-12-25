@@ -5,6 +5,8 @@
 --   notes              -> interne     (notes)
 -- Les classifications sont SIMULÉES : toutes les données NHTSA sont publiques.
 -- Un champ vide ou blanc ne produit pas de passage.
+-- Notes : la phrase standard « Owners may also contact the NHTSA Vehicle Safety Hotline… »
+-- (94 % des notes du fichier réel au 25/12/2026) est retirée ; seul le reste devient un passage.
 
 with campaigns as (
 
@@ -57,7 +59,14 @@ candidates as (
         campaign_id,
         'notes' as passage_type,
         'interne' as classification,
-        nullif(trim(notes_text), '') as passage_text
+        nullif(trim(regexp_replace(
+            notes_text,
+            '(owners|customers)\s+may\s+also\s+contact\s+the\s+national\s+highway\s+traffic\s+safety\s+'
+            || 'administration\S*\s+vehicle\s+safety\s+hotline.*?'
+            || '(<a\s[^>]*>.*?</a>|[a-z0-9./:-]*\.gov\b)\s*\.?',
+            '',
+            'gi'
+        )), '') as passage_text
     from campaigns
 
 )

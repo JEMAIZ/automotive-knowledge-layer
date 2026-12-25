@@ -20,8 +20,10 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("--db", type=Path, default=DB_PATH)
     args = parser.parse_args()
-    n = load(args.source, db_path=args.db)
+    stats: dict = {}
+    n = load(args.source, db_path=args.db, stats=stats)
     print(f"{n} lignes chargées dans raw.recalls ({args.db})")
+    print("Décodage :", ", ".join(f"{k}={v}" for k, v in sorted(stats.items())))
 
 
 if __name__ == "__main__":

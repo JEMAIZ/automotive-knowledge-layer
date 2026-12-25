@@ -63,7 +63,7 @@ python scripts/kb_search.py "brake fluid leak" --role public -k 5
 python scripts/kb_search.py "air bag inflator" --role ingenierie --domain retenue
 ```
 
-Rôles : `public` (passages publics), `apres_vente` (+ réparations), `ingenierie` (+ notes internes). Ces classifications sont simulées. Les équipements vendus séparément sont exclus par défaut ; `--include-excluded` les réintègre.
+Rôles : `public` (passages publics), `apres_vente` (+ réparations), `ingenierie` (+ notes internes). Ces classifications sont simulées. Les notes sont débarrassées de la phrase standard de la NHTSA (numéro d'assistance), qui en constitue 94 %.
 
 L'index est reconstruit en mémoire à chaque lancement, à partir de `marts.kb_passages` : aucun fichier pickle n'est écrit.
 
@@ -88,7 +88,7 @@ python scripts/simulate_batch2.py --db data/ci.duckdb --late   # + révision hor
 
 ## Limites connues
 
-- L'encodage du fichier est supposé cp1252 ; les caractères non décodables sont remplacés sans être comptés.
+- Le fichier NHTSA mélange UTF-8 et cp1252 : chaque ligne est décodée en UTF-8, sinon en cp1252 ; `scripts/run_ingest.py` affiche le nombre de lignes par mode. `scripts/data_quality_report.py` contrôle l'encodage, les années inconnues et les notes.
 - La fraîcheur de la source est mesurée sur `_loaded_at`, c'est-à-dire la date du chargement, pas la date de publication par la NHTSA.
 - Le test de volume du staging utilise par défaut un minimum de 10 lignes. Sur les données réelles, passer un seuil réaliste : `dbt build --vars "{min_source_rows: 240000}"`.
 - Il n'existe ni API, ni interface : les points d'entrée sont les scripts et dbt.

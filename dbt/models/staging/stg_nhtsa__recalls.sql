@@ -14,7 +14,8 @@ renamed as (
         campno as campaign_id,
         upper(trim(maketxt)) as make,
         upper(trim(modeltxt)) as model_name,
-        try_cast(yeartxt as integer) as model_year,
+        -- RCL.txt : 9999 = année inconnue ou sans objet (pneus, équipements, systèmes de conduite).
+        nullif(try_cast(yeartxt as integer), 9999) as model_year,
         upper(trim(compname)) as component_path,
         upper(trim(split_part(compname, ':', 1))) as component_root,
         trim(mfgname) as manufacturer,

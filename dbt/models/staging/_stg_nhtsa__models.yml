@@ -37,7 +37,7 @@ unit_tests:
   - name: test_stg_recalls_parsing
     description: >
       Vérifie le parsing sans base réelle : racine du composant, année invalide
-      mise à NULL, drapeau do_not_drive, et exclusion des lignes sans campagne.
+      ou égale à 9999 (inconnue selon RCL.txt) mise à NULL, drapeau do_not_drive, et exclusion des lignes sans campagne.
     model: stg_nhtsa__recalls
     given:
       - input: source('nhtsa', 'recalls')
@@ -45,7 +45,9 @@ unit_tests:
           - {record_id: "1", campno: "24V001", maketxt: " acme ", yeartxt: "2021", compname: "AIR BAGS:FRONTAL:DRIVER SIDE", potaff: "100", rcdate: "20240115", do_not_drive: "Yes"}
           - {record_id: "2", campno: "24V002", maketxt: "NOVA", yeartxt: "9999X", compname: "ENGINE", potaff: "5", rcdate: "20240201", do_not_drive: null}
           - {record_id: "3", campno: null, maketxt: "NOVA", yeartxt: "2020", compname: "ENGINE", potaff: "5", rcdate: "20240201", do_not_drive: "No"}
+          - {record_id: "4", campno: "24T003", maketxt: "TREAD", yeartxt: "9999", compname: "TIRES:TREAD", potaff: "40", rcdate: "20240301", do_not_drive: null}
     expect:
       rows:
         - {record_id: "1", campaign_id: "24V001", make: "ACME", model_year: 2021, component_root: "AIR BAGS", potentially_affected: 100, do_not_drive: true}
         - {record_id: "2", campaign_id: "24V002", make: "NOVA", model_year: null, component_root: "ENGINE", potentially_affected: 5, do_not_drive: false}
+        - {record_id: "4", campaign_id: "24T003", make: "TREAD", model_year: null, component_root: "TIRES", potentially_affected: 40, do_not_drive: false}

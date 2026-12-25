@@ -7,8 +7,8 @@ ELECTRICAL SYSTEM,electrique,Système électrique,false,true
 ELECTRONIC STABILITY CONTROL (ESC),stabilite,Contrôle de stabilité,false,true
 ENGINE,motorisation,Motorisation et transmission,false,true
 ENGINE AND ENGINE COOLING,motorisation,Motorisation et transmission,false,true
-EQUIPMENT,equipement,Équipements vendus séparément,true,true
-EQUIPMENT ADAPTIVE/MOBILITY,equipement,Équipements vendus séparément,true,true
+EQUIPMENT,equipement,Équipements,false,true
+EQUIPMENT ADAPTIVE/MOBILITY,equipement,Équipements,false,true
 EXTERIOR LIGHTING,eclairage_visibilite,Éclairage et visibilité,false,true
 FORWARD COLLISION AVOIDANCE,aides_conduite,Aides à la conduite,false,true
 "FUEL SYSTEM, DIESEL",carburant,Circuit de carburant,false,true
