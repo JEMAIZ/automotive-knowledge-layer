@@ -45,7 +45,8 @@ jobs:
         env:
           AKL_REQUIRE_KB: "1"
         run: |
-          python -m pytest -q tests/test_kb_integration.py
+          python -m pytest -q tests/test_kb_integration.py tests/test_eval_sampling.py
+          python scripts/sample_eval_campaigns.py --per-domain 1 --db "$AKL_DB_PATH"
           python scripts/kb_search.py "brake fluid leak" --db "$AKL_DB_PATH"
 
       - name: Upload dbt artifacts
